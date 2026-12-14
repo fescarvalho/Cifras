@@ -469,7 +469,7 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
     const currentSong = currentSetlistSong.song;
 
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-slate-100">
+      <div className="fixed inset-0 z-[60] flex flex-col bg-slate-950 text-slate-100">
         {/* Performance Top Bar — sleek glassmorphic pill bar */}
         <div className="backdrop-blur-xl bg-slate-900/90 border-b border-slate-800/80 px-2.5 py-2 flex items-center gap-2">
           <button
@@ -504,6 +504,29 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
               );
             })}
           </div>
+
+          {/* Font size quick controls in header */}
+          <div className="flex items-center gap-0.5 bg-slate-800/80 border border-slate-700/60 p-0.5 rounded-xl shrink-0">
+            <button
+              type="button"
+              onClick={() => setPerfFontSize((f) => Math.max(8, f - 2))}
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-700 text-xs font-bold transition-all active:scale-95"
+              title="Diminuir letra"
+            >
+              A−
+            </button>
+            <span className="text-[11px] font-mono font-bold text-slate-400 px-1 min-w-[22px] text-center">
+              {perfFontSize}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPerfFontSize((f) => Math.min(28, f + 2))}
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-700 text-xs font-bold transition-all active:scale-95"
+              title="Aumentar letra"
+            >
+              A+
+            </button>
+          </div>
         </div>
 
         {/* Chords Sheet Area — fullscreen, no SongViewer chrome */}
@@ -517,6 +540,7 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
               initialKey={currentSetlistSong.selectedKey || currentSong.originalKey}
               onChangeKey={(newKey) => handleKeyChange(currentSetlistSong.songId, newKey)}
               fontSize={perfFontSize}
+              onFontSizeChange={setPerfFontSize}
               onNextSong={handleNextPerformanceSong}
               onPrevSong={handlePrevPerformanceSong}
             />
@@ -524,12 +548,12 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
         </div>
 
         {/* Footer — sleek floating-style control dock */}
-        <div className="backdrop-blur-xl bg-slate-900/95 border-t border-slate-800/80 px-3 py-2.5 pb-safe flex items-center justify-between gap-2">
+        <div className="backdrop-blur-xl bg-slate-900/95 border-t border-slate-800/80 px-2.5 sm:px-3 py-2.5 pb-safe flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
           {/* Anterior */}
           <button
             onClick={handlePrevPerformanceSong}
             disabled={activePerformanceSongIdx === 0}
-            className="flex items-center justify-center gap-1.5 bg-slate-800/90 border border-slate-700/60 active:bg-slate-700 disabled:opacity-30 text-white font-bold py-2 px-3.5 min-h-[42px] rounded-xl transition-all select-none text-xs sm:text-sm active:scale-95"
+            className="flex items-center justify-center gap-1.5 bg-slate-800/90 border border-slate-700/60 active:bg-slate-700 disabled:opacity-30 text-white font-bold py-2 px-3 min-h-[42px] rounded-xl transition-all select-none text-xs sm:text-sm active:scale-95 shrink-0"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" />
@@ -538,16 +562,16 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
           </button>
 
           {/* Center: transpose + font pill */}
-          <div className="flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 p-1 rounded-2xl">
+          <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-950/90 border border-slate-800 p-1 rounded-2xl shrink-0">
             {/* Transpose */}
             <button
               onClick={() => handlePerfTranspose(-1)}
-              className="bg-slate-800/90 active:bg-slate-700 text-white font-bold min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-sm transition-all active:scale-95"
+              className="bg-slate-800/90 active:bg-slate-700 text-white font-bold min-h-[38px] min-w-[36px] sm:min-w-[38px] flex items-center justify-center rounded-xl text-sm transition-all active:scale-95"
               title="Transpor -1 Tom"
             >
               −
             </button>
-            <div className="flex flex-col items-center justify-center min-w-[38px] px-1">
+            <div className="flex flex-col items-center justify-center min-w-[34px] sm:min-w-[38px] px-1">
               <span className="text-[9px] uppercase tracking-wider font-bold text-slate-500 leading-none">Tom</span>
               <span className="text-xs font-mono font-extrabold text-orange-400 leading-tight">
                 {currentSetlistSong.selectedKey || currentSetlistSong.song.originalKey || "C"}
@@ -555,7 +579,7 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
             </div>
             <button
               onClick={() => handlePerfTranspose(1)}
-              className="bg-slate-800/90 active:bg-slate-700 text-white font-bold min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-sm transition-all active:scale-95"
+              className="bg-slate-800/90 active:bg-slate-700 text-white font-bold min-h-[38px] min-w-[36px] sm:min-w-[38px] flex items-center justify-center rounded-xl text-sm transition-all active:scale-95"
               title="Transpor +1 Tom"
             >
               +
@@ -565,17 +589,17 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
 
             {/* Font size */}
             <button
-              onClick={() => setPerfFontSize(f => Math.max(8, f - 1))}
-              className="bg-slate-800/90 active:bg-slate-700 text-slate-200 font-bold min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-all active:scale-95"
-              title="Diminuir fonte"
+              onClick={() => setPerfFontSize((f) => Math.max(8, f - 2))}
+              className="bg-slate-800/90 active:bg-slate-700 text-slate-200 font-bold min-h-[38px] min-w-[36px] sm:min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-all active:scale-95"
+              title="Diminuir letra"
             >
               A−
             </button>
-            <span className="text-[11px] font-mono font-bold text-slate-400 min-w-[24px] text-center">{perfFontSize}</span>
+            <span className="text-[11px] font-mono font-bold text-slate-400 min-w-[22px] text-center">{perfFontSize}</span>
             <button
-              onClick={() => setPerfFontSize(f => Math.min(28, f + 1))}
-              className="bg-slate-800/90 active:bg-slate-700 text-slate-200 font-bold min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-all active:scale-95"
-              title="Aumentar fonte"
+              onClick={() => setPerfFontSize((f) => Math.min(28, f + 2))}
+              className="bg-slate-800/90 active:bg-slate-700 text-slate-200 font-bold min-h-[38px] min-w-[36px] sm:min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-all active:scale-95"
+              title="Aumentar letra"
             >
               A+
             </button>
@@ -585,7 +609,7 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
           <button
             onClick={handleNextPerformanceSong}
             disabled={activePerformanceSongIdx === songs.length - 1}
-            className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 active:from-violet-700 active:to-indigo-700 disabled:opacity-30 text-white font-bold py-2 px-3.5 min-h-[42px] rounded-xl transition-all select-none text-xs sm:text-sm active:scale-95 shadow-md shadow-violet-600/20"
+            className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 active:from-violet-700 active:to-indigo-700 disabled:opacity-30 text-white font-bold py-2 px-3 min-h-[42px] rounded-xl transition-all select-none text-xs sm:text-sm active:scale-95 shadow-md shadow-violet-600/20 shrink-0"
           >
             <span className="hidden sm:inline">Próxima</span>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -789,7 +813,7 @@ export default function SetlistManager({ setlistId, onClose, onRefreshSetlists, 
 
       {/* Song Viewer Fullscreen Overlay Modal */}
       {selectedSetlistSong && (
-        <div className="fixed inset-0 z-50 bg-slate-50 dark:bg-slate-950">
+        <div className="fixed inset-0 z-[60] bg-slate-50 dark:bg-slate-950">
           <AnimatePresence mode="wait">
             <SongViewer
               key={selectedSetlistSong.song.id}

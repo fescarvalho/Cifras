@@ -22,6 +22,7 @@ interface SongViewerProps {
   performanceMode?: boolean;
   semitones?: number;
   fontSize?: number;
+  onFontSizeChange?: (newSize: number) => void;
   initialKey?: string | null;
   onChangeKey?: (newKey: string) => void;
   onNextSong?: () => void;
@@ -222,7 +223,7 @@ type SaveStatus = "idle" | "saving" | "saved" | "error";
 // ─────────────────────────────────────────────────────────────────────────────
 // Main SongViewer
 // ─────────────────────────────────────────────────────────────────────────────
-export default function SongViewer({ song, setlistSongId = null, setlists = [], onClose, showBackButton = false, performanceMode = false, semitones: externalSemitones, fontSize: externalFontSize, initialKey, onChangeKey, onNextSong, onPrevSong }: SongViewerProps) {
+export default function SongViewer({ song, setlistSongId = null, setlists = [], onClose, showBackButton = false, performanceMode = false, semitones: externalSemitones, fontSize: externalFontSize, onFontSizeChange, initialKey, onChangeKey, onNextSong, onPrevSong }: SongViewerProps) {
   // Wake Lock for Repertoire view and Cipher display
   useScreenWakeLock();
 
@@ -233,6 +234,18 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
   const currentKey = internalCurrentKey;
   const setFontSize = setInternalFontSize;
   const fontSize = externalFontSize ?? internalFontSize;
+
+  const adjustFontSize = useCallback(
+    (delta: number) => {
+      const next = Math.min(28, Math.max(8, fontSize + delta));
+      if (onFontSizeChange) {
+        onFontSizeChange(next);
+      } else {
+        setInternalFontSize(next);
+      }
+    },
+    [fontSize, onFontSizeChange]
+  );
   const [selectedSetlistId, setSelectedSetlistId] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [message, setMessage] = useState({ text: "", type: "" });
@@ -672,6 +685,29 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
               <span className="w-2 h-2 rounded-full bg-amber-400" />
             )}
           </button>
+
+          {/* Font size selector in Performance Mode */}
+          <div className="pointer-events-auto flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl backdrop-blur-md bg-slate-900/80 border border-white/10 text-xs">
+            <button
+              type="button"
+              onClick={() => adjustFontSize(-2)}
+              className="min-h-[26px] min-w-[28px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-800 font-bold transition-all active:scale-95"
+              title="Diminuir letra"
+            >
+              A−
+            </button>
+            <span className="text-[11px] font-mono font-bold text-slate-400 px-1 min-w-[22px] text-center">
+              {fontSize}
+            </span>
+            <button
+              type="button"
+              onClick={() => adjustFontSize(2)}
+              className="min-h-[26px] min-w-[28px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-800 font-bold transition-all active:scale-95"
+              title="Aumentar letra"
+            >
+              A+
+            </button>
+          </div>
 
           {/* Capo selector in Performance Mode */}
           <div className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl backdrop-blur-md bg-slate-900/80 border border-white/10 text-xs">
