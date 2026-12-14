@@ -55,22 +55,84 @@ export function sanitizePdfText(text: string): string {
 export const sanitizeSongText = sanitizePdfText;
 
 /**
+ * Unwraps outer grouping parentheses or trailing punctuation around a candidate chord token
+ * while keeping internal modifier parentheses like F#m7(11).
+ */
+function unwrapChordCandidate(token: string): string {
+  let tok = token.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '').trim();
+  // Remove leading '(' or '[' and trailing ',', ';', ':', ']'
+  while (tok.startsWith('(') || tok.startsWith('[')) {
+    tok = tok.slice(1);
+  }
+  tok = tok.replace(/[,;:\]]+$/g, '');
+  while (
+    tok.endsWith(')') &&
+    (tok.match(/\)/g)?.length ?? 0) > (tok.match(/\(/g)?.length ?? 0)
+  ) {
+    tok = tok.slice(0, -1);
+  }
+  return tok;
+}
+
+/**
+ * Checks if a token is strictly an actual musical chord (not just a structural separator or repeat).
+ * Supports hyphenated chord groups like "(E-B/D#" or "E-B/D#".
+ */
+export function isStrictChordToken(token: string): boolean {
+  const clean = token.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '').trim();
+  if (!clean || STRUCTURAL_RE.test(clean) || REPEAT_TOKEN_RE.test(clean)) return false;
+
+  const unwrapped = unwrapChordCandidate(clean);
+  if (!unwrapped) return false;
+  if (CHORD_REGEX.test(clean) || CHORD_REGEX.test(unwrapped)) return true;
+
+  // Support hyphen-glued chords like "(E-B/D#" or "A9-Asus4-A"
+  if (unwrapped.includes('-')) {
+    const subParts = unwrapped.split('-').map(unwrapChordCandidate).filter(Boolean);
+    if (subParts.length >= 2 && subParts.every((sp) => CHORD_REGEX.test(sp))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Checks if a single string token is a valid chord or structural chord-line token.
  */
 export function isChordToken(token: string): boolean {
   const clean = token.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '').trim();
   if (!clean) return false;
   if (STRUCTURAL_RE.test(clean) || REPEAT_TOKEN_RE.test(clean)) return true;
-  // Strip outer unmatched parentheses when checking a single chord token
-  const unwrapped = clean.replace(/^\(+/, '').replace(/\)+$/, (m) => {
-    // Keep one closing paren if there's an opening paren inside the chord like F#m7(11)
-    return clean.includes('(') && !clean.startsWith('(') ? ')' : m.length > 1 && clean.includes('(') ? ')' : '';
-  });
-  return CHORD_REGEX.test(clean) || (unwrapped.length > 0 && CHORD_REGEX.test(unwrapped));
+  return isStrictChordToken(clean);
 }
 
 /**
- * Checks if a line is a chord line.
+ * Replaces parenthesized commentary words (e.g. "(Cm Gm D7 Gm para voltar)" -> "Cm Gm D7 Gm ")
+ * so musical notes inside parentheses are preserved as chords while Portuguese instructions
+ * inside parentheses do not disqualify the chord line.
+ */
+function stripParentheticalNotesForCheck(line: string): string {
+  return line.replace(/\(([^()]{1,80})\)/g, (fullMatch, inner: string) => {
+    // If the entire parenthetical is already a chord modifier like "(11)", "(b5)", "(4/9)", "(9)"
+    if (/^[A-Za-z0-9#b+\-\/,\s]{1,12}$/.test(inner) && /\d/.test(inner) && !/[a-z]{4,}/i.test(inner)) {
+      return fullMatch;
+    }
+    // Keep tokens inside the parentheses that are chords or structural, drop explanatory words ("para", "voltar", "terminar", "vezes", etc.)
+    const kept = inner
+      .replace(/[|\-–—:.,]+/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter((tok) => {
+        const u = unwrapChordCandidate(tok);
+        return CHORD_REGEX.test(u) || REPEAT_TOKEN_RE.test(u);
+      });
+    return ' ' + kept.join(' ') + ' ';
+  });
+}
+
+/**
+ * Checks if a line (or column slice) is a chord line.
  */
 export function isChordLine(line: string): boolean {
   const trimmed = line?.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '').trim();
@@ -89,8 +151,11 @@ export function isChordLine(line: string): boolean {
     if (!allChordsInside) return false;
   }
 
+  // Strip explanatory words inside parentheses (e.g. "(Cm Gm para voltar)") while keeping chords inside them
+  const normalized = stripParentheticalNotesForCheck(trimmed);
+
   // Replace structural separators (brackets, pipes, dashes, colons, dots) with spaces
-  const stripped = trimmed.replace(/[\s|\-–—:.\[\]]+/g, ' ').trim();
+  const stripped = normalized.replace(/[\s|\-–—:.,\[\]]+/g, ' ').trim();
   if (!stripped) return false;
 
   const rawTokens = stripped.split(/\s+/).filter(Boolean);
@@ -110,12 +175,7 @@ export function isChordLine(line: string): boolean {
     if (STRUCTURAL_RE.test(raw) || REPEAT_TOKEN_RE.test(raw)) {
       continue;
     }
-    // Handle outer group parentheses like "(D" or "E)" or "F#m7(11))"
-    let tok = raw;
-    while (tok.startsWith('(')) tok = tok.slice(1);
-    while (tok.endsWith(')') && (tok.match(/\)/g)?.length ?? 0) > (tok.match(/\(/g)?.length ?? 0)) {
-      tok = tok.slice(0, -1);
-    }
+    const tok = unwrapChordCandidate(raw);
     if (!tok || REPEAT_TOKEN_RE.test(tok)) continue;
 
     if (CHORD_REGEX.test(tok)) {
@@ -129,24 +189,235 @@ export function isChordLine(line: string): boolean {
 }
 
 /**
+ * Splits a wide line into horizontal segments separated by large whitespace gaps (6+ spaces).
+ * Used to detect and render side-by-side 2-column lines where one side has lyrics and the other has chords!
+ */
+export interface LineSegment {
+  text: string;
+  leadingSpaces: string;
+  isChords: boolean;
+}
+
+export function splitMixedColumnSegments(line: string): { isMixed: boolean; segments: LineSegment[] } {
+  const clean = line.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '');
+  if (!clean.trim() || isChordLine(clean)) {
+    return { isMixed: false, segments: [] };
+  }
+
+  // Split into chunks separated by at least 6 spaces
+  const parts: { leadingSpaces: string; text: string }[] = [];
+  const regex = /(\s{6,})|(\S+(?:\s{1,5}\S+)*)/g;
+  let pendingSpaces = '';
+  let match: RegExpExecArray | null;
+
+  // Capture initial leading spaces (< 6 spaces) if any
+  const leadingMatch = clean.match(/^(\s+)/);
+  let startIdx = 0;
+  if (leadingMatch) {
+    pendingSpaces = leadingMatch[1];
+    startIdx = leadingMatch[1].length;
+  }
+
+  regex.lastIndex = startIdx;
+  while ((match = regex.exec(clean)) !== null) {
+    if (match[1]) {
+      pendingSpaces += match[1];
+    } else if (match[2]) {
+      parts.push({ leadingSpaces: pendingSpaces, text: match[2] });
+      pendingSpaces = '';
+    }
+  }
+
+  if (parts.length < 2) {
+    return { isMixed: false, segments: [] };
+  }
+
+  const segments: LineSegment[] = parts.map((p) => ({
+    leadingSpaces: p.leadingSpaces,
+    text: p.text,
+    isChords: isChordLine(p.text),
+  }));
+
+  const hasChordSeg = segments.some((s) => s.isChords);
+  const hasLyricSeg = segments.some((s) => !s.isChords);
+
+  return {
+    isMixed: hasChordSeg && hasLyricSeg,
+    segments,
+  };
+}
+
+/**
+ * Detects whether a song text is formatted in 2 side-by-side columns (common in desktop PDF songbooks).
+ * Returns the column split index if detected, or null if single-column.
+ */
+export function detectTwoColumnSplitIndex(content: string): number | null {
+  if (!content) return null;
+  const lines = sanitizePdfText(content).split('\n');
+  const wideLines = lines.filter((l) => l.trimEnd().length >= 54);
+  if (wideLines.length < 5) return null;
+
+  // Test candidate column split positions between char 30 and 68
+  let bestCol: number | null = null;
+  let bestScore = -Infinity;
+
+  for (let col = 30; col <= 68; col++) {
+    let validGapLines = 0;
+    let midWordBreaks = 0;
+    let bothSidesPopulated = 0;
+
+    for (const raw of lines) {
+      const line = raw.trimEnd();
+      if (line.length <= col + 2) continue;
+
+      // Ignore URLs
+      if (/https?:\/\//i.test(line)) continue;
+
+      const leftChar = line[col - 1] ?? ' ';
+      const atChar = line[col] ?? ' ';
+      const rightSlice = line.slice(col);
+      const leftSlice = line.slice(0, col);
+
+      if (leftChar !== ' ' && atChar !== ' ') {
+        midWordBreaks++;
+      } else {
+        // Prefer splits where at least 4 spaces precede the right column text
+        const gapBeforeRight = (leftSlice.match(/ +$/)?.[0].length ?? 0) + (rightSlice.match(/^ +/)?.[0].length ?? 0);
+        if (gapBeforeRight >= 5) {
+          validGapLines++;
+          if (leftSlice.trim().length > 0 && rightSlice.trim().length > 0) {
+            bothSidesPopulated++;
+          }
+        }
+      }
+    }
+
+    if (midWordBreaks <= 1 && bothSidesPopulated >= 4) {
+      const score = bothSidesPopulated * 4 + validGapLines * 2 - midWordBreaks * 15;
+      if (score > bestScore) {
+        bestScore = score;
+        bestCol = col;
+      }
+    }
+  }
+
+  // Also check if mixed chord+lyric segments exist across at least 2 lines as strong confirmation
+  if (bestCol !== null) {
+    const mixedCount = lines.filter((l) => splitMixedColumnSegments(l).isMixed).length;
+    if (mixedCount >= 2 || bestScore >= 24) {
+      return bestCol;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Converts a 2-column side-by-side chord sheet into a clean 1-column mobile-friendly chord sheet.
+ * Preserves exact chord-to-lyric spacing within both the left column and the right column!
+ */
+export function convertTwoColumnToSingleColumn(content: string): string {
+  const sanitized = sanitizePdfText(content);
+  const splitCol = detectTwoColumnSplitIndex(sanitized);
+  if (splitCol === null) return content;
+
+  const rawLines = sanitized.split('\n');
+  const headerLines: string[] = [];
+  const footerLines: string[] = [];
+  const leftRaw: string[] = [];
+  const rightRaw: string[] = [];
+
+  let bodyStarted = false;
+
+  // Separate trailing URLs / credits ("https://...", "Por ...") as footer
+  let endIdx = rawLines.length;
+  while (endIdx > 0) {
+    const t = rawLines[endIdx - 1].trim();
+    if (!t || /^https?:\/\//i.test(t) || /^por\s+/i.test(t) || /^psr\s+/i.test(t)) {
+      endIdx--;
+    } else {
+      break;
+    }
+  }
+  for (let i = endIdx; i < rawLines.length; i++) {
+    if (rawLines[i].trim()) footerLines.push(rawLines[i].trim());
+  }
+
+  for (let i = 0; i < endIdx; i++) {
+    const line = rawLines[i].replace(/\s+$/, '');
+    const trimmed = line.trim();
+
+    // Centered artist/author line at very top before chords start
+    if (!bodyStarted) {
+      if (!trimmed) continue;
+      const leading = line.length - line.trimStart().length;
+      if (leading >= 20 && !isChordLine(line) && line.length < splitCol + 20) {
+        headerLines.push(trimmed);
+        continue;
+      }
+      bodyStarted = true;
+    }
+
+    const leftPart = line.slice(0, splitCol).replace(/\s+$/, '');
+    const rightPart = line.length > splitCol ? line.slice(splitCol).replace(/\s+$/, '') : '';
+
+    leftRaw.push(leftPart);
+    rightRaw.push(rightPart);
+  }
+
+  const normalizeColumnIndent = (colLines: string[]): string[] => {
+    const nonEmpty = colLines.filter((l) => l.trim().length > 0);
+    if (nonEmpty.length === 0) return [];
+    const minIndent = Math.min(
+      ...nonEmpty.map((l) => l.length - l.trimStart().length)
+    );
+    const dedented = colLines.map((l) =>
+      l.trim().length === 0 ? '' : l.slice(Math.min(minIndent, l.length - l.trimStart().length))
+    );
+    // Collapse consecutive empty lines and trim outer empty lines
+    const cleaned: string[] = [];
+    for (const l of dedented) {
+      if (!l.trim()) {
+        if (cleaned.length > 0 && cleaned[cleaned.length - 1] !== '') {
+          cleaned.push('');
+        }
+      } else {
+        cleaned.push(l);
+      }
+    }
+    while (cleaned.length > 0 && cleaned[cleaned.length - 1] === '') {
+      cleaned.pop();
+    }
+    return cleaned;
+  };
+
+  const leftClean = normalizeColumnIndent(leftRaw);
+  const rightClean = normalizeColumnIndent(rightRaw);
+
+  const sections: string[] = [];
+  if (headerLines.length > 0) sections.push(headerLines.join('\n'));
+  if (leftClean.length > 0) sections.push(leftClean.join('\n'));
+  if (rightClean.length > 0) sections.push(rightClean.join('\n'));
+  if (footerLines.length > 0) sections.push(footerLines.join('\n'));
+
+  return sections.join('\n\n');
+}
+
+/**
  * Auto-detects the original key from the first valid chord line in the content.
  */
 export function autoDetectKey(content: string): string {
   const lines = content.split('\n');
   for (const line of lines) {
     if (isChordLine(line)) {
-      const stripped = line
-        .replace(/[\u200B-\u200D\uFEFF\u2060]/g, '')
-        .replace(/[\s|\-–—:.\[\]]+/g, ' ')
-        .trim();
+      const normalized = stripParentheticalNotesForCheck(
+        line.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '')
+      );
+      const stripped = normalized.replace(/[\s|\-–—:.\[\]]+/g, ' ').trim();
       const tokens = stripped.split(/\s+/).filter(Boolean);
 
       for (const raw of tokens) {
-        let token = raw;
-        while (token.startsWith('(')) token = token.slice(1);
-        while (token.endsWith(')') && (token.match(/\)/g)?.length ?? 0) > (token.match(/\(/g)?.length ?? 0)) {
-          token = token.slice(0, -1);
-        }
+        const token = unwrapChordCandidate(raw);
         if (!token || CHORD_LINE_PREFIX_RE.test(token) || REPEAT_TOKEN_RE.test(token)) {
           continue;
         }
@@ -179,19 +450,36 @@ function transposeNote(note: string, semitones: number, preferredScale: string[]
 }
 
 /**
- * Transposes a single chord string (e.g., C#m7(11), G/B, (D2)) by a given number of semitones.
+ * Transposes a single chord string (e.g., C#m7(11), G/B, (D2), (E-B/D#) by a given number of semitones.
  */
 export function transposeChord(chord: string, semitones: number, preferredScale: string[]): string {
   if (semitones === 0) return chord;
 
-  // Preserve leading '(' and trailing unmatched ')'
+  const cleanChord = chord.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '');
+
+  // Support hyphenated chord clusters like "(E-B/D#" or "A9-Asus4-A"
+  if (cleanChord.includes('-') && isStrictChordToken(cleanChord)) {
+    return cleanChord
+      .split('-')
+      .map((part) => transposeSingleChordToken(part, semitones, preferredScale))
+      .join('-');
+  }
+
+  return transposeSingleChordToken(cleanChord, semitones, preferredScale);
+}
+
+function transposeSingleChordToken(chord: string, semitones: number, preferredScale: string[]): string {
   let prefix = '';
   let suffix = '';
-  let core = chord.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '');
+  let core = chord;
 
-  while (core.startsWith('(')) {
-    prefix += '(';
+  while (core.startsWith('(') || core.startsWith('[')) {
+    prefix += core[0];
     core = core.slice(1);
+  }
+  while (core.endsWith(',') || core.endsWith(';') || core.endsWith(']')) {
+    suffix = core[core.length - 1] + suffix;
+    core = core.slice(0, -1);
   }
   while (core.endsWith(')') && (core.match(/\)/g)?.length ?? 0) > (core.match(/\(/g)?.length ?? 0)) {
     suffix = ')' + suffix;
@@ -235,8 +523,10 @@ export function getPreferredScale(content: string): string[] {
     if (isChordLine(line)) {
       const tokens = line.trim().split(/\s+/);
       for (const token of tokens) {
-        if (/[A-G]#/.test(token)) sharpCount++;
-        if (/[A-G]b/.test(token)) flatCount++;
+        if (isStrictChordToken(token)) {
+          if (/[A-G]#/.test(token)) sharpCount++;
+          if (/[A-G]b/.test(token)) flatCount++;
+        }
       }
     }
   }
@@ -245,13 +535,10 @@ export function getPreferredScale(content: string): string[] {
 }
 
 /**
- * Transposes a single line, maintaining exact spacing if it is a chord line.
+ * Transposes all chord tokens in a chord segment/line while maintaining exact character alignment.
  */
-export function transposeLine(line: string, semitones: number, preferredScale: string[]): string {
-  const cleanLine = line.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '');
-  if (!isChordLine(cleanLine) || semitones === 0) {
-    return cleanLine;
-  }
+function transposeChordSegmentTokens(cleanLine: string, semitones: number, preferredScale: string[]): string {
+  if (semitones === 0) return cleanLine;
 
   const tokenRegex = /\S+/g;
   let match;
@@ -269,14 +556,9 @@ export function transposeLine(line: string, semitones: number, preferredScale: s
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    const isStructuralOrLabel =
-      STRUCTURAL_RE.test(token.text) ||
-      REPEAT_TOKEN_RE.test(token.text) ||
-      /^\[?[A-Za-zÀ-ÿ]+[:.\]]*$/.test(token.text) && !CHORD_REGEX.test(token.text);
-
-    const transposedText = isStructuralOrLabel
-      ? token.text
-      : transposeChord(token.text, semitones, preferredScale);
+    const transposedText = isStrictChordToken(token.text)
+      ? transposeChord(token.text, semitones, preferredScale)
+      : token.text;
 
     let spacesNeeded = token.index - lastOutputEnd;
     if (i > 0 && spacesNeeded < 1) {
@@ -290,6 +572,33 @@ export function transposeLine(line: string, semitones: number, preferredScale: s
   }
 
   return outputLine;
+}
+
+/**
+ * Transposes a single line, maintaining exact spacing if it is a chord line
+ * OR if it is a 2-column mixed line (lyrics on one side, chords on the other).
+ */
+export function transposeLine(line: string, semitones: number, preferredScale: string[]): string {
+  const cleanLine = line.replace(/[\u200B-\u200D\uFEFF\u2060]/g, '');
+  if (semitones === 0) return cleanLine;
+
+  if (isChordLine(cleanLine)) {
+    return transposeChordSegmentTokens(cleanLine, semitones, preferredScale);
+  }
+
+  // Also transpose chord segments inside 2-column mixed lines!
+  const mixed = splitMixedColumnSegments(cleanLine);
+  if (mixed.isMixed) {
+    return mixed.segments
+      .map(
+        (seg) =>
+          seg.leadingSpaces +
+          (seg.isChords ? transposeChordSegmentTokens(seg.text, semitones, preferredScale) : seg.text)
+      )
+      .join('');
+  }
+
+  return cleanLine;
 }
 
 /**

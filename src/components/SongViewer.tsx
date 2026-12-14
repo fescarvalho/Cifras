@@ -3,7 +3,20 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { motion, PanInfo } from "framer-motion";
 import { Song, Setlist } from "@/generated/prisma/client";
-import { transposeLine, getPreferredScale, isChordLine, isChordToken, sanitizePdfText, getSemitoneDifference, getTransposedKey } from "@/utils/chordTransposer";
+import {
+  transposeLine,
+  getPreferredScale,
+  isChordLine,
+  isChordToken,
+  isStrictChordToken,
+  splitMixedColumnSegments,
+  detectTwoColumnSplitIndex,
+  convertTwoColumnToSingleColumn,
+  sanitizePdfText,
+  getSemitoneDifference,
+  getTransposedKey,
+  LineSegment,
+} from "@/utils/chordTransposer";
 import { calculateSmartCapo } from "@/utils/smartCapo";
 import ChordPopover from "./ChordPopover";
 import CanvasOverlay from "./CanvasOverlay";
@@ -88,7 +101,23 @@ function buildHighlight(text: string): React.ReactNode {
     }
     return (
       <span key={i} style={{ display: "block", color: "#e2e8f0" }}>
-        {line + "\n"}
+        {(() => {
+          const mixed = splitMixedColumnSegments(line);
+          if (!mixed.isMixed) return line + "\n";
+          return (
+            <>
+              {mixed.segments.map((seg, sIdx) => (
+                <React.Fragment key={sIdx}>
+                  {seg.leadingSpaces}
+                  <span style={seg.isChords ? { color: "#f97316", fontWeight: 700 } : undefined}>
+                    {seg.text}
+                  </span>
+                </React.Fragment>
+              ))}
+              {"\n"}
+            </>
+          );
+        })()}
       </span>
     );
   });
@@ -193,25 +222,55 @@ function InteractiveChords({ text, onChordTap }: { text: string; onChordTap: Cho
   return (
     <>
       {text.split(/(\s+)/).map((part, i) => {
-        if (!part || /^\s+$/.test(part) || !/^[A-G]/.test(part) || !isChordToken(part)) {
+        if (!part || /^\s+$/.test(part)) {
           return <React.Fragment key={i}>{part}</React.Fragment>;
         }
+        if (!isStrictChordToken(part)) {
+          // Non-chord words on a chord line (e.g. "para", "voltar)" or structural pipes/dashes)
+          const isWord = /[a-zà-ÿ]{2,}/i.test(part);
+          return isWord ? (
+            <span key={i} className="font-normal text-slate-500 dark:text-slate-400">
+              {part}
+            </span>
+          ) : (
+            <React.Fragment key={i}>{part}</React.Fragment>
+          );
+        }
+
+        // Split hyphenated chords like "(E-B/D#" into individually tappable chords
+        const subTokens = part.split(/(-)/);
         return (
-          <span
-            key={i}
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              onChordTap(part, e.currentTarget);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onChordTap(part, e.currentTarget);
-            }}
-            className="relative cursor-pointer rounded-sm active:bg-orange-500/25 after:content-[''] after:absolute after:-inset-x-0.5 after:-inset-y-2"
-          >
-            {part}
-          </span>
+          <React.Fragment key={i}>
+            {subTokens.map((sub, j) => {
+              if (sub === "-") return <React.Fragment key={j}>-</React.Fragment>;
+              const cleanChord = sub.replace(/^[(\[]+|[)\],;:]+$/g, "");
+              if (!cleanChord || !isChordToken(cleanChord)) {
+                return <React.Fragment key={j}>{sub}</React.Fragment>;
+              }
+              const lead = sub.slice(0, sub.indexOf(cleanChord));
+              const trail = sub.slice(sub.indexOf(cleanChord) + cleanChord.length);
+              return (
+                <React.Fragment key={j}>
+                  {lead}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onChordTap(cleanChord, e.currentTarget);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") onChordTap(cleanChord, e.currentTarget);
+                    }}
+                    className="relative cursor-pointer rounded-sm active:bg-orange-500/25 after:content-[''] after:absolute after:-inset-x-0.5 after:-inset-y-2"
+                  >
+                    {cleanChord}
+                  </span>
+                  {trail}
+                </React.Fragment>
+              );
+            })}
+          </React.Fragment>
         );
       })}
     </>
@@ -228,23 +287,33 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
   useScreenWakeLock();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const sheetCardRef = useRef<HTMLDivElement>(null);
   const [internalCurrentKey, setInternalCurrentKey] = useState<string>(initialKey || song.originalKey || "C");
-  const [internalFontSize, setInternalFontSize] = useState(16);
+  const [internalFontSize, setInternalFontSize] = useState(15);
+  const [contentVersion, setContentVersion] = useState(0);
+  const [isConvertingColumns, setIsConvertingColumns] = useState(false);
 
   const currentKey = internalCurrentKey;
   const setFontSize = setInternalFontSize;
   const fontSize = externalFontSize ?? internalFontSize;
 
-  const adjustFontSize = useCallback(
-    (delta: number) => {
-      const next = Math.min(28, Math.max(8, fontSize + delta));
+  const setResolvedFontSize = useCallback(
+    (next: number) => {
+      const clamped = Math.min(28, Math.max(7, Math.round(next * 2) / 2));
       if (onFontSizeChange) {
-        onFontSizeChange(next);
+        onFontSizeChange(clamped);
       } else {
-        setInternalFontSize(next);
+        setInternalFontSize(clamped);
       }
     },
-    [fontSize, onFontSizeChange]
+    [onFontSizeChange]
+  );
+
+  const adjustFontSize = useCallback(
+    (delta: number) => {
+      setResolvedFontSize(fontSize + delta);
+    },
+    [fontSize, setResolvedFontSize]
   );
   const [selectedSetlistId, setSelectedSetlistId] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -464,7 +533,63 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
     />
   ) : null;
 
-  const renderedLines = useMemo(() => {
+  type RenderedLine =
+    | { type: "empty"; content: string; key: number }
+    | { type: "header"; content: string; key: number }
+    | { type: "chords"; content: string; key: number }
+    | { type: "mixed"; content: string; segments: LineSegment[]; key: number }
+    | { type: "lyrics"; content: string; key: number };
+
+  const hasTwoColumns = useMemo(
+    () => detectTwoColumnSplitIndex(song.content ?? "") !== null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [song.content, contentVersion]
+  );
+
+  const maxLineLength = useMemo(() => {
+    const lines = sanitizePdfText(song.content ?? "").split("\n");
+    let max = 0;
+    for (const l of lines) {
+      const len = l.replace(/\s+$/, "").length;
+      if (len > max) max = len;
+    }
+    return max;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.content, contentVersion]);
+
+  const computeAutoFitFontSize = useCallback(() => {
+    if (!maxLineLength || typeof window === "undefined") return null;
+    const containerEl = sheetCardRef.current || scrollContainerRef.current;
+    const rawWidth = containerEl ? containerEl.clientWidth : window.innerWidth;
+    // Subtract horizontal paddings of card/container
+    const horizontalPadding = performanceMode ? 24 : window.innerWidth < 640 ? 36 : 72;
+    const usableWidth = Math.max(220, rawWidth - horizontalPadding);
+    // Monospace character width ratio is ~0.61 of font-size
+    const ideal = Math.floor((usableWidth / (maxLineLength * 0.615)) * 2) / 2;
+    return Math.min(18, Math.max(7.5, ideal));
+  }, [maxLineLength, performanceMode]);
+
+  const handleAutoFitWidth = useCallback(() => {
+    const ideal = computeAutoFitFontSize();
+    if (ideal !== null) {
+      setResolvedFontSize(ideal);
+    }
+  }, [computeAutoFitFontSize, setResolvedFontSize]);
+
+  // Auto-shrink automatically when opening a very wide song on mobile/tablet so nothing overflows off-screen
+  useEffect(() => {
+    if (typeof window === "undefined" || maxLineLength <= 42) return;
+    const timer = setTimeout(() => {
+      const ideal = computeAutoFitFontSize();
+      if (ideal !== null && ideal < fontSize) {
+        setResolvedFontSize(ideal);
+      }
+    }, 40);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.id, maxLineLength, contentVersion]);
+
+  const renderedLines = useMemo<RenderedLine[]>(() => {
     const sanitized = sanitizePdfText(song.content ?? "");
     // When capo > 0, transpose displayed chords down by `capo` semitones so the musician reads the exact shapes to finger
     const effectiveSemitones = semitones - capo;
@@ -490,9 +615,21 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
       if (isChordLine(line)) {
         return { type: "chords", content: transposeLine(line, effectiveSemitones, preferredScale), key: idx };
       }
+      const mixed = splitMixedColumnSegments(rawLine);
+      if (mixed.isMixed) {
+        const transposedMixed = transposeLine(rawLine, effectiveSemitones, preferredScale);
+        const transposedSplit = splitMixedColumnSegments(transposedMixed);
+        return {
+          type: "mixed",
+          content: transposedMixed,
+          segments: transposedSplit.isMixed ? transposedSplit.segments : mixed.segments,
+          key: idx,
+        };
+      }
       return { type: "lyrics", content: rawLine, key: idx };
     });
-  }, [song.content, semitones, capo, preferredScale]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.content, semitones, capo, preferredScale, contentVersion]);
 
   const handleAddToSetlist = async () => {
     if (!selectedSetlistId) return;
@@ -560,6 +697,43 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
   };
 
   const { isOnline } = useOfflineSync();
+
+  const handleConvertTwoColumns = async () => {
+    const converted = convertTwoColumnToSingleColumn(song.content ?? "");
+    if (!converted || converted === song.content) return;
+
+    setIsConvertingColumns(true);
+    try {
+      song.content = converted;
+      setEditContent(converted);
+      setContentVersion((v) => v + 1);
+      setResolvedFontSize(15);
+
+      await db.songs.update(song.id, { content: converted });
+
+      if (isOnline) {
+        const res = await updateSongContent(song.id, { content: converted });
+        if (!res.success) {
+          setMessage({ text: `Convertido localmente (${res.error})`, type: "error" });
+          setTimeout(() => setMessage({ text: "", type: "" }), 3500);
+          return;
+        }
+      } else {
+        await db.syncQueue.add({
+          action: "UPDATE_SONG_CONTENT",
+          payload: { id: song.id, content: converted },
+          createdAt: new Date(),
+        });
+      }
+
+      setMessage({ text: "Cifra reorganizada em 1 coluna com sucesso!", type: "success" });
+      setTimeout(() => setMessage({ text: "", type: "" }), 3000);
+    } catch (err: any) {
+      setMessage({ text: `Erro ao converter colunas: ${err.message}`, type: "error" });
+    } finally {
+      setIsConvertingColumns(false);
+    }
+  };
 
   const handleSaveEdit = async () => {
     if (!isOnline) {
@@ -690,24 +864,46 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
           <div className="pointer-events-auto flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl backdrop-blur-md bg-slate-900/80 border border-white/10 text-xs">
             <button
               type="button"
-              onClick={() => adjustFontSize(-2)}
+              onClick={() => adjustFontSize(-1)}
               className="min-h-[26px] min-w-[28px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-800 font-bold transition-all active:scale-95"
               title="Diminuir letra"
             >
               A−
             </button>
-            <span className="text-[11px] font-mono font-bold text-slate-400 px-1 min-w-[22px] text-center">
+            <span className="text-[11px] font-mono font-bold text-slate-400 px-1 min-w-[24px] text-center">
               {fontSize}
             </span>
             <button
               type="button"
-              onClick={() => adjustFontSize(2)}
+              onClick={() => adjustFontSize(1)}
               className="min-h-[26px] min-w-[28px] flex items-center justify-center rounded-lg text-slate-200 active:bg-slate-800 font-bold transition-all active:scale-95"
               title="Aumentar letra"
             >
               A+
             </button>
+            {maxLineLength > 40 && (
+              <button
+                type="button"
+                onClick={handleAutoFitWidth}
+                className="min-h-[26px] px-1.5 flex items-center justify-center rounded-lg text-[10px] font-extrabold text-violet-300 active:bg-slate-800 transition-all active:scale-95"
+                title="Ajustar tamanho da fonte para caber na largura da tela"
+              >
+                Ajustar
+              </button>
+            )}
           </div>
+
+          {hasTwoColumns && (
+            <button
+              type="button"
+              onClick={handleConvertTwoColumns}
+              disabled={isConvertingColumns}
+              className="pointer-events-auto text-[11px] font-bold px-2.5 py-1 rounded-xl backdrop-blur-md bg-violet-600/85 text-white border border-violet-400/40 active:scale-95 transition-all"
+              title="Separar cifra de 2 colunas em 1 coluna vertical"
+            >
+              {isConvertingColumns ? "..." : "⇄ 1 Coluna"}
+            </button>
+          )}
 
           {/* Capo selector in Performance Mode */}
           <div className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl backdrop-blur-md bg-slate-900/80 border border-white/10 text-xs">
@@ -742,6 +938,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
         {popoverEl}
 
         <motion.div
+          ref={sheetCardRef}
           key={song.id}
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
@@ -751,8 +948,8 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.18}
           onDragEnd={handleSwipeDragEnd}
-          className="relative w-full font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto"
-          style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-y" }}
+          className="relative w-full pb-12 font-mono whitespace-pre leading-relaxed overflow-x-auto"
+          style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-x pan-y" }}
         >
           <CanvasOverlay
             annotationKey={annotationKey}
@@ -767,7 +964,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
             if (line.type === "empty") return <div key={line.key} className="h-3" />;
             if (line.type === "header") {
               return (
-                <div key={line.key} className="font-mono whitespace-pre-wrap text-slate-400 font-bold uppercase text-[0.7em] tracking-wider pt-3 pb-1">
+                <div key={line.key} className="font-mono whitespace-pre text-slate-400 font-bold uppercase text-[0.7em] tracking-wider pt-3 pb-1">
                   {line.content}
                 </div>
               );
@@ -778,7 +975,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
               );
               if (introMatch) {
                 return (
-                  <div key={line.key} className="font-mono tracking-normal whitespace-pre-wrap leading-none pb-0.5 pt-1.5">
+                  <div key={line.key} className="font-mono tracking-normal whitespace-pre leading-none pb-0.5 pt-1.5">
                     <span className="text-slate-400 font-bold">{introMatch[1]}</span>
                     <span className="font-bold text-orange-600 dark:text-orange-400">
                       <InteractiveChords text={introMatch[2]} onChordTap={handleChordTap} />
@@ -787,13 +984,31 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                 );
               }
               return (
-                <div key={line.key} className="font-mono tracking-normal font-bold text-orange-600 dark:text-orange-400 whitespace-pre-wrap leading-none pb-0.5 pt-1.5">
+                <div key={line.key} className="font-mono tracking-normal font-bold text-orange-600 dark:text-orange-400 whitespace-pre leading-none pb-0.5 pt-1.5">
                   <InteractiveChords text={line.content} onChordTap={handleChordTap} />
                 </div>
               );
             }
+            if (line.type === "mixed") {
+              return (
+                <div key={line.key} className="font-mono tracking-normal whitespace-pre leading-snug pb-0.5">
+                  {line.segments.map((seg, sIdx) => (
+                    <React.Fragment key={sIdx}>
+                      {seg.leadingSpaces}
+                      {seg.isChords ? (
+                        <span className="font-bold text-orange-600 dark:text-orange-400">
+                          <InteractiveChords text={seg.text} onChordTap={handleChordTap} />
+                        </span>
+                      ) : (
+                        <span className="text-slate-800 dark:text-slate-200">{seg.text}</span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              );
+            }
             return (
-              <div key={line.key} className="font-mono tracking-normal text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-snug pb-0.5">
+              <div key={line.key} className="font-mono tracking-normal text-slate-800 dark:text-slate-200 whitespace-pre leading-snug pb-0.5">
                 {line.content}
               </div>
             );
@@ -1076,7 +1291,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                 {/* Font size Pill */}
                 <div className="flex items-center bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 rounded-xl p-0.5">
                   <button
-                    onClick={() => setFontSize((f) => Math.max(8, f - 2))}
+                    onClick={() => adjustFontSize(-1)}
                     className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 active:bg-white dark:active:bg-slate-700 transition-all active:scale-95"
                     title="Diminuir fonte"
                   >
@@ -1084,12 +1299,22 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                   </button>
                   <span className="text-[11px] px-1.5 font-mono font-bold text-slate-500 dark:text-slate-400">{fontSize}</span>
                   <button
-                    onClick={() => setFontSize((f) => Math.min(28, f + 2))}
+                    onClick={() => adjustFontSize(1)}
                     className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 active:bg-white dark:active:bg-slate-700 transition-all active:scale-95"
                     title="Aumentar fonte"
                   >
                     <span className="text-xs font-bold">A+</span>
                   </button>
+                  {maxLineLength > 40 && (
+                    <button
+                      type="button"
+                      onClick={handleAutoFitWidth}
+                      className="min-h-[34px] px-2 flex items-center justify-center rounded-lg text-[11px] font-bold text-violet-600 dark:text-violet-400 active:bg-white dark:active:bg-slate-700 transition-all active:scale-95 border-l border-slate-200/70 dark:border-slate-700/70 ml-0.5"
+                      title="Ajustar fonte automaticamente para caber na largura da tela"
+                    >
+                      Ajustar
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1118,6 +1343,25 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
             </div>
           )}
         </div>
+
+        {/* Two-column detected banner */}
+        {!isEditing && hasTwoColumns && (
+          <div className="max-w-4xl mx-auto mt-2">
+            <div className="px-3 py-2 rounded-xl text-xs font-semibold bg-violet-50/95 dark:bg-violet-950/50 text-violet-900 dark:text-violet-200 border border-violet-200/80 dark:border-violet-800/60 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                📄 <strong>Cifra em 2 colunas detectada:</strong> deseja converter para 1 coluna vertical (ideal para celular)?
+              </span>
+              <button
+                type="button"
+                onClick={handleConvertTwoColumns}
+                disabled={isConvertingColumns}
+                className="px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-95 text-white font-bold text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              >
+                {isConvertingColumns ? "Convertendo..." : "Converter p/ 1 Coluna"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Active Capo info banner */}
         {!isEditing && capo > 0 && (
@@ -1163,7 +1407,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
       {/* ── Main content area ── */}
       <div
         ref={scrollContainerRef}
-        className={`flex-1 px-4 py-6 md:py-10 ${isPencilMode ? "overflow-hidden" : "overflow-y-auto"}`}
+        className={`flex-1 px-3 sm:px-4 pt-5 pb-28 md:py-10 ${isPencilMode ? "overflow-hidden" : "overflow-y-auto"}`}
         style={{ touchAction: isPencilMode ? "none" : "pan-y" }}
       >
 
@@ -1234,6 +1478,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
         ) : (
           /* ── Read-only rendered view ── */
           <motion.div
+            ref={sheetCardRef}
             key={song.id}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
@@ -1243,8 +1488,8 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.18}
             onDragEnd={handleSwipeDragEnd}
-            className="relative max-w-4xl w-full mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 md:p-10 shadow-sm font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto"
-            style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-y" }}
+            className="relative max-w-4xl w-full mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-6 md:p-10 shadow-sm font-mono whitespace-pre leading-relaxed overflow-x-auto"
+            style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-x pan-y" }}
           >
             <CanvasOverlay
               annotationKey={annotationKey}
@@ -1259,7 +1504,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
               if (line.type === "empty") return <div key={line.key} className="h-4" />;
               if (line.type === "header") {
                 return (
-                  <div key={line.key} className="font-mono whitespace-pre-wrap font-bold text-slate-400 dark:text-slate-500 select-none border-b border-slate-100 dark:border-slate-800/80 pb-1 mt-6 mb-2 text-[0.85em] uppercase tracking-wider">
+                  <div key={line.key} className="font-mono whitespace-pre font-bold text-slate-400 dark:text-slate-500 select-none border-b border-slate-100 dark:border-slate-800/80 pb-1 mt-6 mb-2 text-[0.85em] uppercase tracking-wider">
                     {line.content}
                   </div>
                 );
@@ -1270,7 +1515,7 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                 );
                 if (introMatch) {
                   return (
-                    <div key={line.key} className="font-mono tracking-normal whitespace-pre-wrap leading-none pb-1 pt-2">
+                    <div key={line.key} className="font-mono tracking-normal whitespace-pre leading-none pb-1 pt-2">
                       <span className="text-slate-500 dark:text-slate-400 font-bold">{introMatch[1]}</span>
                       <span className="font-bold text-orange-600 dark:text-orange-400">
                         <InteractiveChords text={introMatch[2]} onChordTap={handleChordTap} />
@@ -1279,13 +1524,31 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                   );
                 }
                 return (
-                  <div key={line.key} className="font-mono tracking-normal font-bold text-orange-600 dark:text-orange-400 whitespace-pre-wrap leading-none pb-1 pt-2">
+                  <div key={line.key} className="font-mono tracking-normal font-bold text-orange-600 dark:text-orange-400 whitespace-pre leading-none pb-1 pt-2">
                     <InteractiveChords text={line.content} onChordTap={handleChordTap} />
                   </div>
                 );
               }
+              if (line.type === "mixed") {
+                return (
+                  <div key={line.key} className="font-mono tracking-normal whitespace-pre leading-relaxed pb-1">
+                    {line.segments.map((seg, sIdx) => (
+                      <React.Fragment key={sIdx}>
+                        {seg.leadingSpaces}
+                        {seg.isChords ? (
+                          <span className="font-bold text-orange-600 dark:text-orange-400">
+                            <InteractiveChords text={seg.text} onChordTap={handleChordTap} />
+                          </span>
+                        ) : (
+                          <span className="text-slate-800 dark:text-slate-200">{seg.text}</span>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                );
+              }
               return (
-                <div key={line.key} className="font-mono tracking-normal text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed pb-1">
+                <div key={line.key} className="font-mono tracking-normal text-slate-800 dark:text-slate-200 whitespace-pre leading-relaxed pb-1">
                   {line.content}
                 </div>
               );

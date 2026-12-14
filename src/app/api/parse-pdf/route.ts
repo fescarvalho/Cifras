@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { convertTwoColumnToSingleColumn, detectTwoColumnSplitIndex } from '@/utils/chordTransposer';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -206,7 +207,11 @@ export async function POST(request: Request) {
     const extractedSongs = rawSongs.map((block, index) => {
       // Extract reference URL before splitting title/content
       const { referenceUrl, cleanedText } = extractReferenceUrl(block);
-      const { title, content } = splitTitleAndContent(cleanedText);
+      const { title, content: rawContent } = splitTitleAndContent(cleanedText);
+      const content =
+        detectTwoColumnSplitIndex(rawContent) !== null
+          ? convertTwoColumnToSingleColumn(rawContent)
+          : rawContent;
       return {
         id: `temp-${Date.now()}-${index}`,
         title,
@@ -219,7 +224,11 @@ export async function POST(request: Request) {
     // Fallback: if no split worked, return all text as one song
     if (extractedSongs.length === 0 && rawText.replace(/\s/g, '').length > 0) {
       const { referenceUrl, cleanedText } = extractReferenceUrl(rawText.replace(/^\n+|\n+$/g, ''));
-      const { title, content } = splitTitleAndContent(cleanedText);
+      const { title, content: rawContent } = splitTitleAndContent(cleanedText);
+      const content =
+        detectTwoColumnSplitIndex(rawContent) !== null
+          ? convertTwoColumnToSingleColumn(rawContent)
+          : rawContent;
       extractedSongs.push({
         id: 'temp-unica',
         title,
