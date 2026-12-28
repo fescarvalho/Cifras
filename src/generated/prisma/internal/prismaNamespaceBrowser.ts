@@ -82,6 +82,10 @@ export const SongScalarFieldEnum = {
   season: 'season',
   referenceUrl: 'referenceUrl',
   annotationDataUrl: 'annotationDataUrl',
+  bpm: 'bpm',
+  timeSignature: 'timeSignature',
+  rhythm: 'rhythm',
+  performanceNotes: 'performanceNotes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   userId: 'userId'

@@ -52,6 +52,39 @@ export async function PATCH(request: Request, context: any) {
       data.annotationDataUrl = body.annotationDataUrl;
     }
 
+    if ("bpm" in body) {
+      if (body.bpm === null || body.bpm === "") {
+        data.bpm = null;
+      } else {
+        const parsedBpm = Number(body.bpm);
+        if (!Number.isFinite(parsedBpm) || parsedBpm < 30 || parsedBpm > 260) {
+          return NextResponse.json({ error: "Invalid bpm (must be 30–260)" }, { status: 400 });
+        }
+        data.bpm = Math.round(parsedBpm);
+      }
+    }
+
+    if ("timeSignature" in body) {
+      data.timeSignature =
+        typeof body.timeSignature === "string" && body.timeSignature.trim()
+          ? body.timeSignature.trim().slice(0, 12)
+          : null;
+    }
+
+    if ("rhythm" in body) {
+      data.rhythm =
+        typeof body.rhythm === "string" && body.rhythm.trim()
+          ? body.rhythm.trim().slice(0, 60)
+          : null;
+    }
+
+    if ("performanceNotes" in body) {
+      data.performanceNotes =
+        typeof body.performanceNotes === "string" && body.performanceNotes.trim()
+          ? body.performanceNotes.trim().slice(0, 400)
+          : null;
+    }
+
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
     }

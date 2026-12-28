@@ -20,8 +20,18 @@ export type SongModel = runtime.Types.Result.DefaultSelection<Prisma.$SongPayloa
 
 export type AggregateSong = {
   _count: SongCountAggregateOutputType | null
+  _avg: SongAvgAggregateOutputType | null
+  _sum: SongSumAggregateOutputType | null
   _min: SongMinAggregateOutputType | null
   _max: SongMaxAggregateOutputType | null
+}
+
+export type SongAvgAggregateOutputType = {
+  bpm: number | null
+}
+
+export type SongSumAggregateOutputType = {
+  bpm: number | null
 }
 
 export type SongMinAggregateOutputType = {
@@ -34,6 +44,10 @@ export type SongMinAggregateOutputType = {
   season: $Enums.LiturgicalSeason | null
   referenceUrl: string | null
   annotationDataUrl: string | null
+  bpm: number | null
+  timeSignature: string | null
+  rhythm: string | null
+  performanceNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
   userId: string | null
@@ -49,6 +63,10 @@ export type SongMaxAggregateOutputType = {
   season: $Enums.LiturgicalSeason | null
   referenceUrl: string | null
   annotationDataUrl: string | null
+  bpm: number | null
+  timeSignature: string | null
+  rhythm: string | null
+  performanceNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
   userId: string | null
@@ -64,12 +82,24 @@ export type SongCountAggregateOutputType = {
   season: number
   referenceUrl: number
   annotationDataUrl: number
+  bpm: number
+  timeSignature: number
+  rhythm: number
+  performanceNotes: number
   createdAt: number
   updatedAt: number
   userId: number
   _all: number
 }
 
+
+export type SongAvgAggregateInputType = {
+  bpm?: true
+}
+
+export type SongSumAggregateInputType = {
+  bpm?: true
+}
 
 export type SongMinAggregateInputType = {
   id?: true
@@ -81,6 +111,10 @@ export type SongMinAggregateInputType = {
   season?: true
   referenceUrl?: true
   annotationDataUrl?: true
+  bpm?: true
+  timeSignature?: true
+  rhythm?: true
+  performanceNotes?: true
   createdAt?: true
   updatedAt?: true
   userId?: true
@@ -96,6 +130,10 @@ export type SongMaxAggregateInputType = {
   season?: true
   referenceUrl?: true
   annotationDataUrl?: true
+  bpm?: true
+  timeSignature?: true
+  rhythm?: true
+  performanceNotes?: true
   createdAt?: true
   updatedAt?: true
   userId?: true
@@ -111,6 +149,10 @@ export type SongCountAggregateInputType = {
   season?: true
   referenceUrl?: true
   annotationDataUrl?: true
+  bpm?: true
+  timeSignature?: true
+  rhythm?: true
+  performanceNotes?: true
   createdAt?: true
   updatedAt?: true
   userId?: true
@@ -155,6 +197,18 @@ export type SongAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: SongAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: SongSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: SongMinAggregateInputType
@@ -185,6 +239,8 @@ export type SongGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: SongCountAggregateInputType | true
+  _avg?: SongAvgAggregateInputType
+  _sum?: SongSumAggregateInputType
   _min?: SongMinAggregateInputType
   _max?: SongMaxAggregateInputType
 }
@@ -199,10 +255,16 @@ export type SongGroupByOutputType = {
   season: $Enums.LiturgicalSeason | null
   referenceUrl: string | null
   annotationDataUrl: string | null
+  bpm: number | null
+  timeSignature: string | null
+  rhythm: string | null
+  performanceNotes: string | null
   createdAt: Date
   updatedAt: Date
   userId: string
   _count: SongCountAggregateOutputType | null
+  _avg: SongAvgAggregateOutputType | null
+  _sum: SongSumAggregateOutputType | null
   _min: SongMinAggregateOutputType | null
   _max: SongMaxAggregateOutputType | null
 }
@@ -235,6 +297,10 @@ export type SongWhereInput = {
   season?: Prisma.EnumLiturgicalSeasonNullableFilter<"Song"> | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.StringNullableFilter<"Song"> | string | null
   annotationDataUrl?: Prisma.StringNullableFilter<"Song"> | string | null
+  bpm?: Prisma.IntNullableFilter<"Song"> | number | null
+  timeSignature?: Prisma.StringNullableFilter<"Song"> | string | null
+  rhythm?: Prisma.StringNullableFilter<"Song"> | string | null
+  performanceNotes?: Prisma.StringNullableFilter<"Song"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Song"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Song"> | Date | string
   userId?: Prisma.StringFilter<"Song"> | string
@@ -251,6 +317,10 @@ export type SongOrderByWithRelationInput = {
   season?: Prisma.SortOrderInput | Prisma.SortOrder
   referenceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   annotationDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  bpm?: Prisma.SortOrderInput | Prisma.SortOrder
+  timeSignature?: Prisma.SortOrderInput | Prisma.SortOrder
+  rhythm?: Prisma.SortOrderInput | Prisma.SortOrder
+  performanceNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
@@ -270,6 +340,10 @@ export type SongWhereUniqueInput = Prisma.AtLeast<{
   season?: Prisma.EnumLiturgicalSeasonNullableFilter<"Song"> | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.StringNullableFilter<"Song"> | string | null
   annotationDataUrl?: Prisma.StringNullableFilter<"Song"> | string | null
+  bpm?: Prisma.IntNullableFilter<"Song"> | number | null
+  timeSignature?: Prisma.StringNullableFilter<"Song"> | string | null
+  rhythm?: Prisma.StringNullableFilter<"Song"> | string | null
+  performanceNotes?: Prisma.StringNullableFilter<"Song"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Song"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Song"> | Date | string
   userId?: Prisma.StringFilter<"Song"> | string
@@ -286,12 +360,18 @@ export type SongOrderByWithAggregationInput = {
   season?: Prisma.SortOrderInput | Prisma.SortOrder
   referenceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   annotationDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  bpm?: Prisma.SortOrderInput | Prisma.SortOrder
+  timeSignature?: Prisma.SortOrderInput | Prisma.SortOrder
+  rhythm?: Prisma.SortOrderInput | Prisma.SortOrder
+  performanceNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   _count?: Prisma.SongCountOrderByAggregateInput
+  _avg?: Prisma.SongAvgOrderByAggregateInput
   _max?: Prisma.SongMaxOrderByAggregateInput
   _min?: Prisma.SongMinOrderByAggregateInput
+  _sum?: Prisma.SongSumOrderByAggregateInput
 }
 
 export type SongScalarWhereWithAggregatesInput = {
@@ -307,6 +387,10 @@ export type SongScalarWhereWithAggregatesInput = {
   season?: Prisma.EnumLiturgicalSeasonNullableWithAggregatesFilter<"Song"> | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.StringNullableWithAggregatesFilter<"Song"> | string | null
   annotationDataUrl?: Prisma.StringNullableWithAggregatesFilter<"Song"> | string | null
+  bpm?: Prisma.IntNullableWithAggregatesFilter<"Song"> | number | null
+  timeSignature?: Prisma.StringNullableWithAggregatesFilter<"Song"> | string | null
+  rhythm?: Prisma.StringNullableWithAggregatesFilter<"Song"> | string | null
+  performanceNotes?: Prisma.StringNullableWithAggregatesFilter<"Song"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Song"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Song"> | Date | string
   userId?: Prisma.StringWithAggregatesFilter<"Song"> | string
@@ -322,6 +406,10 @@ export type SongCreateInput = {
   season?: $Enums.LiturgicalSeason | null
   referenceUrl?: string | null
   annotationDataUrl?: string | null
+  bpm?: number | null
+  timeSignature?: string | null
+  rhythm?: string | null
+  performanceNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   userId?: string
@@ -338,6 +426,10 @@ export type SongUncheckedCreateInput = {
   season?: $Enums.LiturgicalSeason | null
   referenceUrl?: string | null
   annotationDataUrl?: string | null
+  bpm?: number | null
+  timeSignature?: string | null
+  rhythm?: string | null
+  performanceNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   userId?: string
@@ -354,6 +446,10 @@ export type SongUpdateInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -370,6 +466,10 @@ export type SongUncheckedUpdateInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -386,6 +486,10 @@ export type SongCreateManyInput = {
   season?: $Enums.LiturgicalSeason | null
   referenceUrl?: string | null
   annotationDataUrl?: string | null
+  bpm?: number | null
+  timeSignature?: string | null
+  rhythm?: string | null
+  performanceNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   userId?: string
@@ -401,6 +505,10 @@ export type SongUpdateManyMutationInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -416,6 +524,10 @@ export type SongUncheckedUpdateManyInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -431,9 +543,17 @@ export type SongCountOrderByAggregateInput = {
   season?: Prisma.SortOrder
   referenceUrl?: Prisma.SortOrder
   annotationDataUrl?: Prisma.SortOrder
+  bpm?: Prisma.SortOrder
+  timeSignature?: Prisma.SortOrder
+  rhythm?: Prisma.SortOrder
+  performanceNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+}
+
+export type SongAvgOrderByAggregateInput = {
+  bpm?: Prisma.SortOrder
 }
 
 export type SongMaxOrderByAggregateInput = {
@@ -446,6 +566,10 @@ export type SongMaxOrderByAggregateInput = {
   season?: Prisma.SortOrder
   referenceUrl?: Prisma.SortOrder
   annotationDataUrl?: Prisma.SortOrder
+  bpm?: Prisma.SortOrder
+  timeSignature?: Prisma.SortOrder
+  rhythm?: Prisma.SortOrder
+  performanceNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
@@ -461,9 +585,17 @@ export type SongMinOrderByAggregateInput = {
   season?: Prisma.SortOrder
   referenceUrl?: Prisma.SortOrder
   annotationDataUrl?: Prisma.SortOrder
+  bpm?: Prisma.SortOrder
+  timeSignature?: Prisma.SortOrder
+  rhythm?: Prisma.SortOrder
+  performanceNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+}
+
+export type SongSumOrderByAggregateInput = {
+  bpm?: Prisma.SortOrder
 }
 
 export type SongScalarRelationFilter = {
@@ -485,6 +617,14 @@ export type NullableEnumLiturgicalSeasonFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -515,6 +655,10 @@ export type SongCreateWithoutSetlistsInput = {
   season?: $Enums.LiturgicalSeason | null
   referenceUrl?: string | null
   annotationDataUrl?: string | null
+  bpm?: number | null
+  timeSignature?: string | null
+  rhythm?: string | null
+  performanceNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   userId?: string
@@ -530,6 +674,10 @@ export type SongUncheckedCreateWithoutSetlistsInput = {
   season?: $Enums.LiturgicalSeason | null
   referenceUrl?: string | null
   annotationDataUrl?: string | null
+  bpm?: number | null
+  timeSignature?: string | null
+  rhythm?: string | null
+  performanceNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   userId?: string
@@ -561,6 +709,10 @@ export type SongUpdateWithoutSetlistsInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -576,6 +728,10 @@ export type SongUncheckedUpdateWithoutSetlistsInput = {
   season?: Prisma.NullableEnumLiturgicalSeasonFieldUpdateOperationsInput | $Enums.LiturgicalSeason | null
   referenceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annotationDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bpm?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  timeSignature?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rhythm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  performanceNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -622,6 +778,10 @@ export type SongSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   season?: boolean
   referenceUrl?: boolean
   annotationDataUrl?: boolean
+  bpm?: boolean
+  timeSignature?: boolean
+  rhythm?: boolean
+  performanceNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
@@ -639,6 +799,10 @@ export type SongSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   season?: boolean
   referenceUrl?: boolean
   annotationDataUrl?: boolean
+  bpm?: boolean
+  timeSignature?: boolean
+  rhythm?: boolean
+  performanceNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
@@ -654,6 +818,10 @@ export type SongSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   season?: boolean
   referenceUrl?: boolean
   annotationDataUrl?: boolean
+  bpm?: boolean
+  timeSignature?: boolean
+  rhythm?: boolean
+  performanceNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
@@ -669,12 +837,16 @@ export type SongSelectScalar = {
   season?: boolean
   referenceUrl?: boolean
   annotationDataUrl?: boolean
+  bpm?: boolean
+  timeSignature?: boolean
+  rhythm?: boolean
+  performanceNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   userId?: boolean
 }
 
-export type SongOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "artist" | "originalKey" | "content" | "part" | "season" | "referenceUrl" | "annotationDataUrl" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["song"]>
+export type SongOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "artist" | "originalKey" | "content" | "part" | "season" | "referenceUrl" | "annotationDataUrl" | "bpm" | "timeSignature" | "rhythm" | "performanceNotes" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["song"]>
 export type SongInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   setlists?: boolean | Prisma.Song$setlistsArgs<ExtArgs>
   _count?: boolean | Prisma.SongCountOutputTypeDefaultArgs<ExtArgs>
@@ -697,6 +869,10 @@ export type $SongPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     season: $Enums.LiturgicalSeason | null
     referenceUrl: string | null
     annotationDataUrl: string | null
+    bpm: number | null
+    timeSignature: string | null
+    rhythm: string | null
+    performanceNotes: string | null
     createdAt: Date
     updatedAt: Date
     userId: string
@@ -1133,6 +1309,10 @@ export interface SongFieldRefs {
   readonly season: Prisma.FieldRef<"Song", 'LiturgicalSeason'>
   readonly referenceUrl: Prisma.FieldRef<"Song", 'String'>
   readonly annotationDataUrl: Prisma.FieldRef<"Song", 'String'>
+  readonly bpm: Prisma.FieldRef<"Song", 'Int'>
+  readonly timeSignature: Prisma.FieldRef<"Song", 'String'>
+  readonly rhythm: Prisma.FieldRef<"Song", 'String'>
+  readonly performanceNotes: Prisma.FieldRef<"Song", 'String'>
   readonly createdAt: Prisma.FieldRef<"Song", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Song", 'DateTime'>
   readonly userId: Prisma.FieldRef<"Song", 'String'>

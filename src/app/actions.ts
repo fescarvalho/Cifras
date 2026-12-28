@@ -96,7 +96,20 @@ export async function createSong(data: {
  */
 export async function updateSongContent(
   id: string,
-  data: { content?: string; title?: string; artist?: string; originalKey?: string; part?: any; season?: any; referenceUrl?: string | null; annotationDataUrl?: string | null }
+  data: {
+    content?: string;
+    title?: string;
+    artist?: string;
+    originalKey?: string;
+    part?: any;
+    season?: any;
+    referenceUrl?: string | null;
+    annotationDataUrl?: string | null;
+    bpm?: number | null;
+    timeSignature?: string | null;
+    rhythm?: string | null;
+    performanceNotes?: string | null;
+  }
 ) {
   try {
     const session = await getAuthSession();

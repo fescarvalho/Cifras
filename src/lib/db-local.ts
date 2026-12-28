@@ -14,6 +14,10 @@ export interface LocalSong {
   updatedAt: Date;
   isSynced: boolean;
   annotationDataUrl?: string | null;
+  bpm?: number | null;
+  timeSignature?: string | null;
+  rhythm?: string | null;
+  performanceNotes?: string | null;
 }
 
 export interface LocalSetlistSong {

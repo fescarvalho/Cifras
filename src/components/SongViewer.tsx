@@ -21,6 +21,7 @@ import { calculateSmartCapo } from "@/utils/smartCapo";
 import ChordPopover from "./ChordPopover";
 import CanvasOverlay from "./CanvasOverlay";
 import ReferenceAudioPlayer from "./ReferenceAudioPlayer";
+import StageMetronomeBar, { type StageMetadata } from "./StageMetronomeBar";
 import { PART_LABELS, PART_COLORS, SEASON_LABELS } from "@/utils/labels";
 import { addSongToSetlist, updateSongContent } from "@/app/actions";
 import { useOfflineSync } from "./OfflineSyncManager";
@@ -346,10 +347,39 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
   // Mini Audio Player state for song.referenceUrl
   const [showAudioPlayer, setShowAudioPlayer] = useState(false);
 
+  // Visual Metronome & Stage Cue ("Cola de Palco") state
+  const [isMetronomeOpen, setIsMetronomeOpen] = useState(false);
+  const [isStageCueEditorOpen, setIsStageCueEditorOpen] = useState(false);
+  const [metronomePulse, setMetronomePulse] = useState({ isRunning: false, currentBeat: -1, bpm: song.bpm ?? 76 });
+  const [stageMeta, setStageMeta] = useState<StageMetadata>({
+    bpm: song.bpm ?? null,
+    timeSignature: song.timeSignature ?? null,
+    rhythm: song.rhythm ?? null,
+    performanceNotes: song.performanceNotes ?? null,
+  });
+
+  const handleStageMetadataSaved = useCallback(
+    (next: StageMetadata) => {
+      setStageMeta(next);
+      song.bpm = next.bpm;
+      song.timeSignature = next.timeSignature;
+      song.rhythm = next.rhythm;
+      song.performanceNotes = next.performanceNotes;
+    },
+    [song]
+  );
+
   useEffect(() => {
     setIsPencilMode(false);
     setShowAudioPlayer(false);
-  }, [song.id, setlistSongId]);
+    setIsStageCueEditorOpen(false);
+    setStageMeta({
+      bpm: song.bpm ?? null,
+      timeSignature: song.timeSignature ?? null,
+      rhythm: song.rhythm ?? null,
+      performanceNotes: song.performanceNotes ?? null,
+    });
+  }, [song.id, setlistSongId, song.bpm, song.timeSignature, song.rhythm, song.performanceNotes]);
 
   // True original key edit state
   const [isEditingOriginalKey, setIsEditingOriginalKey] = useState(false);
@@ -829,6 +859,44 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
         style={{ touchAction: isPencilMode ? "none" : "pan-y" }}
       >
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-end gap-1.5 pointer-events-none">
+          {/* Visual Metronome button in Performance Mode */}
+          <button
+            type="button"
+            onClick={() => setIsMetronomeOpen((v) => !v)}
+            className={`pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl backdrop-blur-md border text-xs font-bold transition-all active:scale-95 ${
+              isMetronomeOpen || metronomePulse.isRunning
+                ? "bg-amber-400/20 text-amber-300 border-amber-400/50"
+                : "bg-slate-900/80 text-slate-200 border-white/10"
+            }`}
+            title="Metrônomo Visual e Tap Tempo"
+          >
+            <span
+              className={`w-2 h-2 rounded-full transition-transform duration-75 ${
+                metronomePulse.isRunning
+                  ? metronomePulse.currentBeat === 0
+                    ? "bg-amber-400 scale-125 shadow-[0_0_8px_#fbbf24]"
+                    : "bg-emerald-400 scale-110"
+                  : "bg-amber-400/70"
+              }`}
+            />
+            <span className="font-mono">{stageMeta.bpm ? `${stageMeta.bpm}` : "BPM"}</span>
+          </button>
+
+          {/* Stage Cue ("Cola de Palco") quick button in Performance Mode */}
+          <button
+            type="button"
+            onClick={() => setIsStageCueEditorOpen((v) => !v)}
+            className={`pointer-events-auto flex items-center gap-1 px-2.5 py-1 rounded-xl backdrop-blur-md border text-xs font-bold transition-all active:scale-95 ${
+              isStageCueEditorOpen
+                ? "bg-violet-600 text-white border-violet-400"
+                : "bg-slate-900/80 text-slate-200 border-white/10"
+            }`}
+            title="Cola de Palco (BPM, compasso, batida e notas)"
+          >
+            <span>📋</span>
+            <span className="hidden sm:inline">Cola</span>
+          </button>
+
           {/* Mini Audio Player toggle in Performance Mode */}
           {song.referenceUrl && (
             <button
@@ -977,6 +1045,20 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
         </div>
 
         {popoverEl}
+
+        <div className="mt-1.5">
+          <StageMetronomeBar
+            songId={song.id}
+            initialData={stageMeta}
+            isMetronomeOpen={isMetronomeOpen}
+            onToggleMetronomeOpen={() => setIsMetronomeOpen((v) => !v)}
+            isEditorOpen={isStageCueEditorOpen}
+            onToggleEditorOpen={() => setIsStageCueEditorOpen((v) => !v)}
+            darkSurface
+            onMetadataSaved={handleStageMetadataSaved}
+            onPulseStateChange={setMetronomePulse}
+          />
+        </div>
 
         <motion.div
           ref={sheetCardRef}
@@ -1373,6 +1455,44 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
                     </button>
                   )}
                 </div>
+
+                {/* Visual Metronome + Tap Tempo trigger */}
+                <button
+                  type="button"
+                  onClick={() => setIsMetronomeOpen((v) => !v)}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 ${
+                    isMetronomeOpen || metronomePulse.isRunning
+                      ? "bg-amber-100/90 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200"
+                      : "bg-slate-100/90 dark:bg-slate-800/90 border-slate-200/60 dark:border-slate-700/60 text-slate-700 dark:text-slate-300"
+                  }`}
+                  title="Metrônomo Visual e Tap Tempo"
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full transition-transform duration-75 ${
+                      metronomePulse.isRunning
+                        ? metronomePulse.currentBeat === 0
+                          ? "bg-amber-500 scale-125 shadow-[0_0_8px_#f59e0b]"
+                          : "bg-emerald-500 scale-110"
+                        : "bg-amber-400"
+                    }`}
+                  />
+                  <span className="font-mono">{stageMeta.bpm ? `${stageMeta.bpm} BPM` : "BPM"}</span>
+                </button>
+
+                {/* Stage Cue ("Cola de Palco") trigger */}
+                <button
+                  type="button"
+                  onClick={() => setIsStageCueEditorOpen((v) => !v)}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all active:scale-95 shrink-0 ${
+                    isStageCueEditorOpen
+                      ? "bg-violet-600 text-white border-violet-500"
+                      : "bg-slate-100/90 dark:bg-slate-800/90 border-slate-200/60 dark:border-slate-700/60 text-slate-700 dark:text-slate-300"
+                  }`}
+                  title="Cola de Palco (BPM, compasso, batida e observações)"
+                >
+                  <span>📋</span>
+                  <span>Cola</span>
+                </button>
               </div>
 
               {/* Add to Setlist */}
@@ -1400,6 +1520,20 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
             </div>
           )}
         </div>
+
+        {/* Stage Cue ("Cola de Palco") & Visual Metronome */}
+        {!isEditing && (
+          <StageMetronomeBar
+            songId={song.id}
+            initialData={stageMeta}
+            isMetronomeOpen={isMetronomeOpen}
+            onToggleMetronomeOpen={() => setIsMetronomeOpen((v) => !v)}
+            isEditorOpen={isStageCueEditorOpen}
+            onToggleEditorOpen={() => setIsStageCueEditorOpen((v) => !v)}
+            onMetadataSaved={handleStageMetadataSaved}
+            onPulseStateChange={setMetronomePulse}
+          />
+        )}
 
         {/* Two-column detected banner */}
         {!isEditing && hasTwoColumns && (
