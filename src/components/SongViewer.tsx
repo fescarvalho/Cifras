@@ -20,6 +20,7 @@ import {
 import { calculateSmartCapo } from "@/utils/smartCapo";
 import ChordPopover from "./ChordPopover";
 import CanvasOverlay from "./CanvasOverlay";
+import ReferenceAudioPlayer from "./ReferenceAudioPlayer";
 import { PART_LABELS, PART_COLORS, SEASON_LABELS } from "@/utils/labels";
 import { addSongToSetlist, updateSongContent } from "@/app/actions";
 import { useOfflineSync } from "./OfflineSyncManager";
@@ -332,8 +333,12 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
     [song]
   );
 
+  // Mini Audio Player state for song.referenceUrl
+  const [showAudioPlayer, setShowAudioPlayer] = useState(false);
+
   useEffect(() => {
     setIsPencilMode(false);
+    setShowAudioPlayer(false);
   }, [song.id, setlistSongId]);
 
   // True original key edit state
@@ -804,15 +809,35 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
     error: "bg-rose-600 active:bg-rose-700 text-white",
   };
 
-  // ── Performance mode: just the chord sheet, with floating Capo & Pencil bar ──
+  // ── Performance mode: just the chord sheet, with floating Capo, Audio & Pencil bar ──
   if (performanceMode) {
     return (
+      <div className="flex flex-col flex-1 h-full overflow-hidden">
       <div
         ref={scrollContainerRef}
-        className={`flex-1 h-full px-3 py-2 ${isPencilMode ? "overflow-hidden" : "overflow-y-auto"}`}
+        className={`flex-1 px-3 py-2 ${isPencilMode ? "overflow-hidden" : "overflow-y-auto"}`}
         style={{ touchAction: isPencilMode ? "none" : "pan-y" }}
       >
         <div className="sticky top-0 z-20 flex flex-wrap items-center justify-end gap-1.5 pointer-events-none">
+          {/* Mini Audio Player toggle in Performance Mode */}
+          {song.referenceUrl && (
+            <button
+              type="button"
+              onClick={() => setShowAudioPlayer((v) => !v)}
+              className={`pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl backdrop-blur-md border text-xs font-bold transition-all active:scale-95 ${
+                showAudioPlayer
+                  ? "bg-rose-500 text-white border-rose-400 shadow-md shadow-rose-500/30"
+                  : "bg-slate-900/80 text-rose-300 border-rose-400/30"
+              }`}
+              title={showAudioPlayer ? "Fechar player de áudio" : "Tocar áudio de referência"}
+            >
+              <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>{showAudioPlayer ? "Player" : "Ouvir"}</span>
+            </button>
+          )}
+
           {/* Pencil Mode controls in Performance Mode */}
           {isPencilMode && (
             <>
@@ -1022,6 +1047,16 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
           })}
         </motion.div>
       </div>
+      {showAudioPlayer && song.referenceUrl && (
+        <ReferenceAudioPlayer
+          url={song.referenceUrl}
+          title={song.title}
+          artist={song.artist}
+          onClose={() => setShowAudioPlayer(false)}
+          compact
+        />
+      )}
+      </div>
     );
   }
 
@@ -1158,16 +1193,21 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
               )}
 
               {song.referenceUrl && !isEditing && !isPencilMode && (
-                <a
-                  href={song.referenceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-bold rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 active:scale-95 transition-all"
-                  title="Abrir referência no YouTube"
+                <button
+                  type="button"
+                  onClick={() => setShowAudioPlayer((v) => !v)}
+                  className={`flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-bold rounded-xl border active:scale-95 transition-all ${
+                    showAudioPlayer
+                      ? "bg-rose-500 text-white border-rose-400 shadow-sm shadow-rose-500/25"
+                      : "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/60"
+                  }`}
+                  title={showAudioPlayer ? "Fechar player de áudio" : "Ouvir áudio de referência sem sair da cifra"}
                 >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15l5.19-3L10 9v6m11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>
-                  <span className="hidden sm:inline">YouTube</span>
-                </a>
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span className="hidden sm:inline">{showAudioPlayer ? "Player" : "Ouvir"}</span>
+                </button>
               )}
 
               {!isEditing ? (
@@ -1564,6 +1604,16 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
           </motion.div>
         )}
       </div>
+
+      {/* Mini Audio Player docked cleanly at bottom */}
+      {showAudioPlayer && song.referenceUrl && !isEditing && (
+        <ReferenceAudioPlayer
+          url={song.referenceUrl}
+          title={song.title}
+          artist={song.artist}
+          onClose={() => setShowAudioPlayer(false)}
+        />
+      )}
     </div>
   );
 }
