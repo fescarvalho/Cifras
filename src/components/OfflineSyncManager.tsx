@@ -2,7 +2,7 @@
 
 import { useEffect, useState, createContext, useContext, ReactNode, useRef } from "react";
 import { db, LocalSong, LocalSetlist, SyncOperation } from "@/lib/db-local";
-import { createSetlist, addSongToSetlist, removeSongFromSetlist, updateSetlistOrder, deleteSetlist, createSong, updateSetlistSongKey } from "@/app/actions";
+import { createSetlist, addSongToSetlist, removeSongFromSetlist, updateSetlistOrder, deleteSetlist, createSong, updateSetlistSongKey, updateSongContent, updateSongAnnotation } from "@/app/actions";
 
 interface OfflineSyncContextType {
   isOnline: boolean;
@@ -116,6 +116,11 @@ export default function OfflineSyncManager({ children }: { children: ReactNode }
               await updateSetlistSongKey(op.payload.setlistId, op.payload.songId, op.payload.selectedKey);
             } else if (op.action === 'DELETE_SETLIST') {
               await deleteSetlist(op.payload.setlistId);
+            } else if (op.action === 'UPDATE_SONG_CONTENT') {
+              const { id, ...fields } = op.payload;
+              await updateSongContent(id, fields);
+            } else if (op.action === 'UPDATE_SONG_ANNOTATION') {
+              await updateSongAnnotation(op.payload.songId, op.payload.annotationDataUrl ?? null);
             }
 
             // Remove from queue after success
@@ -166,6 +171,20 @@ export default function OfflineSyncManager({ children }: { children: ReactNode }
         isSynced: true,
       }));
       await db.songs.bulkPut(songsWithSyncFlag);
+
+      // Keep local annotations table in sync with downloaded cloud annotations
+      const downloadedAnnotations = songs
+        .filter((s) => Boolean(s.annotationDataUrl))
+        .map((s) => ({
+          id: s.id,
+          songId: s.id,
+          setlistSongId: null,
+          dataUrl: s.annotationDataUrl as string,
+          updatedAt: s.updatedAt ? new Date(s.updatedAt) : new Date(),
+        }));
+      if (downloadedAnnotations.length > 0) {
+        await db.annotations.bulkPut(downloadedAnnotations);
+      }
 
       // Fetch Setlists with timeout
       const resSetlists = await fetchWithTimeout("/api/setlists", 12000);

@@ -33,18 +33,19 @@ enum LiturgicalSeason {
 }
 
 model Song {
-  id           String            @id @default(cuid())
-  title        String
-  artist       String
-  originalKey  String
-  content      String            // Contains chord sheet
-  part         LiturgicalPart
-  season       LiturgicalSeason? // Optional (can be general/any season)
-  referenceUrl String?           // Optional YouTube/reference link
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  userId       String            @default("default_user_123")
-  setlists     SetlistSong[]
+  id                String            @id @default(cuid())
+  title             String
+  artist            String
+  originalKey       String
+  content           String            // Contains chord sheet
+  part              LiturgicalPart
+  season            LiturgicalSeason? // Optional (can be general/any season)
+  referenceUrl      String?           // Optional YouTube/reference link
+  annotationDataUrl String?           // Shared Pencil Mode ("Modo Lápis") drawing bitmap (Base64)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  userId            String            @default("default_user_123")
+  setlists          SetlistSong[]
 }
 
 model Setlist {

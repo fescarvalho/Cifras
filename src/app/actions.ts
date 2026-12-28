@@ -96,7 +96,7 @@ export async function createSong(data: {
  */
 export async function updateSongContent(
   id: string,
-  data: { content?: string; title?: string; artist?: string; originalKey?: string; part?: any; season?: any; referenceUrl?: string | null }
+  data: { content?: string; title?: string; artist?: string; originalKey?: string; part?: any; season?: any; referenceUrl?: string | null; annotationDataUrl?: string | null }
 ) {
   try {
     const session = await getAuthSession();
@@ -109,6 +109,24 @@ export async function updateSongContent(
     return { success: true, song: { id, ...data } };
   } catch (error: any) {
     console.error("Failed to update song:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Updates the shared Pencil Mode ("Modo Lápis") annotation for a song.
+ */
+export async function updateSongAnnotation(id: string, annotationDataUrl: string | null) {
+  try {
+    const session = await getAuthSession();
+    const result = await prisma.song.updateMany({
+      where: { id, userId: session.user.id },
+      data: { annotationDataUrl },
+    });
+    if (result.count === 0) throw new Error("Acesso negado");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to update song annotation:", error);
     return { success: false, error: error.message };
   }
 }

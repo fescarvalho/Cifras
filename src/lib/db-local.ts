@@ -52,7 +52,8 @@ export type SyncAction =
   | 'DELETE_SETLIST'
   | 'CREATE_SONG'
   | 'UPDATE_SETLIST_SONG_KEY'
-  | 'UPDATE_SONG_CONTENT';
+  | 'UPDATE_SONG_CONTENT'
+  | 'UPDATE_SONG_ANNOTATION';
 
 export interface SyncOperation {
   id?: number; // Auto-incremented by Dexie

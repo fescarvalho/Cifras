@@ -319,12 +319,18 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
   const [isAdding, setIsAdding] = useState(false);
   const [message, setMessage] = useState({ text: "", type: "" });
 
-  // Pencil Mode ("Modo Lápis") state
+  // Pencil Mode ("Modo Lápis") state — shared per song.id across Library, Setlists, Performance Mode & devices
   const [isPencilMode, setIsPencilMode] = useState(false);
   const [pencilColor, setPencilColor] = useState<string>("#facc15");
   const [clearAnnotationSignal, setClearAnnotationSignal] = useState(0);
-  const [hasAnnotation, setHasAnnotation] = useState(false);
-  const annotationKey = setlistSongId || song.id;
+  const [hasAnnotation, setHasAnnotation] = useState(Boolean((song as any).annotationDataUrl));
+
+  const handleAnnotationSaved = useCallback(
+    (dataUrl: string | null) => {
+      (song as any).annotationDataUrl = dataUrl;
+    },
+    [song]
+  );
 
   useEffect(() => {
     setIsPencilMode(false);
@@ -952,13 +958,14 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
           style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-x pan-y" }}
         >
           <CanvasOverlay
-            annotationKey={annotationKey}
             songId={song.id}
             setlistSongId={setlistSongId}
+            initialAnnotationDataUrl={(song as any).annotationDataUrl ?? null}
             isActive={isPencilMode}
             strokeColor={pencilColor}
             clearSignal={clearAnnotationSignal}
             onAnnotationStateChange={setHasAnnotation}
+            onAnnotationSaved={handleAnnotationSaved}
           />
           {renderedLines.map((line) => {
             if (line.type === "empty") return <div key={line.key} className="h-3" />;
@@ -1492,13 +1499,14 @@ export default function SongViewer({ song, setlistSongId = null, setlists = [], 
             style={{ fontSize: `${fontSize}px`, touchAction: isPencilMode ? "none" : "pan-x pan-y" }}
           >
             <CanvasOverlay
-              annotationKey={annotationKey}
               songId={song.id}
               setlistSongId={setlistSongId}
+              initialAnnotationDataUrl={(song as any).annotationDataUrl ?? null}
               isActive={isPencilMode}
               strokeColor={pencilColor}
               clearSignal={clearAnnotationSignal}
               onAnnotationStateChange={setHasAnnotation}
+              onAnnotationSaved={handleAnnotationSaved}
             />
             {renderedLines.map((line) => {
               if (line.type === "empty") return <div key={line.key} className="h-4" />;
