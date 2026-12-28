@@ -399,7 +399,7 @@ export default function MainApp({ initialSongs, initialSetlists }: MainAppProps)
 
       {/* Song Viewer Fullscreen Overlay Modal */}
       {selectedSong && (
-        <div className="fixed inset-0 z-40 bg-slate-50 dark:bg-slate-950">
+        <div className="fixed inset-0 z-[60] bg-slate-50 dark:bg-slate-950">
           <SongViewer
             song={selectedSong}
             setlists={setlists}

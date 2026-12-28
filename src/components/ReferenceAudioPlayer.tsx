@@ -471,7 +471,7 @@ export default function ReferenceAudioPlayer({
   if (media.type === "spotify") {
     return (
       <div
-        className={`shrink-0 z-30 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-3 py-2 ${
+        className={`shrink-0 z-30 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-3 py-2 pb-safe ${
           compact ? "rounded-t-2xl" : ""
         }`}
       >
@@ -503,7 +503,7 @@ export default function ReferenceAudioPlayer({
   // ── Unsupported URL fallback ──
   if (media.type === "unsupported") {
     return (
-      <div className="shrink-0 z-30 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-3 py-2.5">
+      <div className="shrink-0 z-30 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-3 py-2.5 pb-safe">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 text-xs">
           <span className="text-slate-600 dark:text-slate-300 truncate">
             Link de áudio não compatível com o player embutido.
@@ -535,7 +535,7 @@ export default function ReferenceAudioPlayer({
 
   return (
     <div
-      className={`shrink-0 z-30 border-t backdrop-blur-xl px-3 py-2.5 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] ${
+      className={`shrink-0 z-30 border-t backdrop-blur-xl px-3 py-2.5 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.12)] ${
         compact
           ? "bg-slate-900/95 border-slate-800 text-slate-100"
           : "bg-white/95 dark:bg-slate-900/95 border-slate-200/90 dark:border-slate-800 text-slate-900 dark:text-slate-100"
