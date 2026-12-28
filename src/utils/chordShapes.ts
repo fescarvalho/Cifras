@@ -213,7 +213,7 @@ const OPEN_VOICINGS: Record<string, RawVoicing[]> = {
   E7b13:    [{ frets: [0, 2, 0, 1, 1, 0] }],
   "E7#11":  [{ frets: [0, 1, 0, 1, 0, 0] }],
   Edim:     [{ frets: [0, 1, 2, 0, 2, 0] }],
-  Em7b5:    [{ frets: [0, 1, 2, 0, 3, 0] }],
+  Em7b5:    [{ frets: [0, -1, 2, 3, 3, 3], barre: { fret: 3, from: 3, to: 5 } }, { frets: [-1, 7, 8, 7, 8, -1] }, { frets: [0, 1, 2, 0, 3, 0] }],
   Eaug:     [{ frets: [0, 3, 2, 1, 1, 0], barre: { fret: 1, from: 3, to: 4 } }],
 
   // ── F family ──
@@ -428,59 +428,313 @@ const MOVABLE_TEMPLATES: Record<CanonicalQuality, MovableTemplate[]> = {
 
 /**
  * Curated slash chords (acordes com baixo invertido) heavily used in Brazilian cifras.
+ * Every fingering is verified for comfortable real-world acoustic playability and exact bass.
  */
 const SLASH_VOICINGS: Record<string, RawVoicing[]> = {
-  "D/F#":     [{ frets: [2, 0, 0, 2, 3, 2] }],
+  // ── D / Dm slash ──
+  "D/F#":     [{ frets: [2, 0, 0, 2, 3, 2] }, { frets: [2, -1, 0, 2, 3, 2] }],
   "Dadd9/F#": [{ frets: [2, 0, 0, 2, 3, 0] }],
-  "D9/F#":    [{ frets: [2, 0, 0, 2, 3, 0] }],
+  "D9/F#":    [{ frets: [2, 0, 0, 2, 1, 0] }],
   "Dsus4/F#": [{ frets: [2, 0, 0, 2, 3, 3] }],
+  "D7/F#":    [{ frets: [2, -1, 0, 2, 1, 2] }],
   "D/A":      [{ frets: [-1, 0, 0, 2, 3, 2] }],
   "D/C":      [{ frets: [-1, 3, 0, 2, 3, 2] }],
+  "D7/C":     [{ frets: [-1, 3, 0, 2, 1, 2] }],
   "D/C#":     [{ frets: [-1, 4, 0, 2, 3, 2] }],
-  "Dm/F":     [{ frets: [1, -1, 0, 2, 3, 1] }],
+  "D/E":      [{ frets: [0, -1, 0, 2, 3, 2] }],
+  "Dm/F":     [{ frets: [1, -1, 0, 2, 3, 1] }, { frets: [-1, -1, 3, 2, 3, 1] }],
   "Dm/C":     [{ frets: [-1, 3, 0, 2, 3, 1] }],
   "Dm7/C":    [{ frets: [-1, 3, 0, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } }],
   "Dm/A":     [{ frets: [-1, 0, 0, 2, 3, 1] }],
+  "Dm/B":     [{ frets: [-1, 2, 0, 2, 3, 1] }],
+
+  // ── G / Gm slash ──
   "G/B":      [{ frets: [-1, 2, 0, 0, 3, 3] }, { frets: [-1, 2, 0, 0, 0, 3] }],
   "Gadd9/B":  [{ frets: [-1, 2, 0, 2, 0, 3] }],
+  "G7/B":     [{ frets: [-1, 2, 0, 0, 0, 1] }],
   "G/D":      [{ frets: [-1, -1, 0, 0, 3, 3] }],
-  "G/F#":     [{ frets: [2, 2, 0, 0, 3, 3] }],
-  "G/F":      [{ frets: [1, 2, 0, 0, 0, 3] }],
+  "G/F#":     [{ frets: [2, -1, 0, 0, 3, 3] }, { frets: [2, 2, 0, 0, 3, 3] }],
+  "G/F":      [{ frets: [1, -1, 0, 0, 0, 3] }],
+  "G7/F":     [{ frets: [1, -1, 0, 0, 0, 3] }, { frets: [-1, -1, 3, 4, 3, 3], barre: { fret: 3, from: 2, to: 5 } }],
+  "G/A":      [{ frets: [-1, 0, 0, 0, 3, 3] }],
+  "Gm/F":     [{ frets: [1, -1, 0, 3, 3, 3], barre: { fret: 3, from: 3, to: 5 } }, { frets: [-1, -1, 3, 3, 3, 3], barre: { fret: 3, from: 2, to: 5 } }],
+  "Gm7/F":    [{ frets: [-1, -1, 3, 3, 3, 3], barre: { fret: 3, from: 2, to: 5 } }],
+
+  // ── C / Cm slash ──
   "C/E":      [{ frets: [0, 3, 2, 0, 1, 0] }],
   "C/G":      [{ frets: [3, 3, 2, 0, 1, 0] }],
-  "C/B":      [{ frets: [-1, 2, 2, 0, 1, 0] }],
+  "C/B":      [{ frets: [-1, 2, 2, 0, 1, 0] }, { frets: [-1, 2, 0, 0, 1, 0] }],
+  "C/D":      [{ frets: [-1, -1, 0, 0, 1, 0] }],
   "Cadd9/E":  [{ frets: [0, 3, 2, 0, 3, 3] }],
-  "C9/E":     [{ frets: [0, 3, 2, 0, 3, 3] }],
+  "Cadd9/G":  [{ frets: [3, 3, 2, 0, 3, 3] }],
   "Cadd9/B":  [{ frets: [-1, 2, 0, 0, 3, 3] }],
+  "Cmaj7/G":  [{ frets: [3, 3, 2, 0, 0, 0] }],
+  "Cmaj7/E":  [{ frets: [0, 3, 2, 0, 0, 0] }],
+  "Cm/A#":    [{ frets: [-1, 1, 1, 0, 1, -1] }],
+  "Cm7/A#":   [{ frets: [-1, 1, 1, 3, 1, 3] }],
+
+  // ── A / Am slash ──
   "Am/G":     [{ frets: [3, 0, 2, 2, 1, 0] }],
   "Am7/G":    [{ frets: [3, 0, 2, 0, 1, 0] }],
   "Am/E":     [{ frets: [0, 0, 2, 2, 1, 0] }],
   "Am/F#":    [{ frets: [2, 0, 2, 2, 1, 0] }],
   "Am/C":     [{ frets: [-1, 3, 2, 2, 1, 0] }],
-  "A/C#":     [{ frets: [-1, 4, 2, 2, 2, 0] }],
+  "A/C#":     [{ frets: [-1, 4, 2, 2, 2, 0] }, { frets: [-1, 4, 2, 2, 5, -1] }],
   "Aadd9/C#": [{ frets: [-1, 4, 2, 2, 0, 0] }],
+  "A7/C#":    [{ frets: [-1, 4, 2, 0, 2, 0] }, { frets: [-1, 4, 2, 2, 2, 3] }],
   "A/E":      [{ frets: [0, 0, 2, 2, 2, 0] }],
   "A/G":      [{ frets: [3, 0, 2, 2, 2, 0] }],
-  "E/G#":     [{ frets: [4, 2, 2, 1, 0, 0] }],
+  "A7/G":     [{ frets: [3, 0, 2, 0, 2, 0] }],
+  "A/B":      [{ frets: [-1, 2, 2, 2, 2, 0], barre: { fret: 2, from: 1, to: 4 } }],
+
+  // ── E / Em slash ──
+  "E/G#":     [{ frets: [4, -1, 2, 4, 0, 0] }, { frets: [4, -1, 2, 4, 5, -1] }, { frets: [4, -1, 6, 4, 5, 4] }],
+  "E7/G#":    [{ frets: [4, -1, 2, 4, 3, 0] }, { frets: [4, -1, 0, 4, 5, 4] }],
   "E/B":      [{ frets: [-1, 2, 2, 1, 0, 0] }],
+  "E7/B":     [{ frets: [-1, 2, 0, 1, 0, 0] }],
+  "E/D":      [{ frets: [-1, -1, 0, 1, 0, 0] }, { frets: [-1, 5, 6, 4, 5, 4] }],
+  "E7/D":     [{ frets: [-1, -1, 0, 1, 0, 0] }],
   "Em/D":     [{ frets: [-1, -1, 0, 0, 0, 0] }, { frets: [-1, -1, 0, 4, 5, 3] }],
   "Em7/D":    [{ frets: [-1, -1, 0, 0, 3, 0] }],
   "Em/B":     [{ frets: [-1, 2, 2, 0, 0, 0] }],
+  "Em7/B":    [{ frets: [-1, 2, 0, 0, 3, 0] }],
   "Em/G":     [{ frets: [3, 2, 2, 0, 0, 0] }],
   "Em/F#":    [{ frets: [2, 2, 2, 0, 0, 0] }],
+
+  // ── F / Fm / F#m slash ──
   "F/A":      [{ frets: [-1, 0, 3, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } }],
   "F/C":      [{ frets: [-1, 3, 3, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } }],
   "F/G":      [{ frets: [3, -1, 3, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } }],
+  "F/E":      [{ frets: [0, -1, 3, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } }],
   "Fmaj7/C":  [{ frets: [-1, 3, 3, 2, 1, 0] }],
-  "A#/D":     [{ frets: [-1, -1, 0, 3, 3, 1] }],
-  "A#/F":     [{ frets: [1, 1, 3, 3, 3, 1], barre: { fret: 1, from: 0, to: 5 } }],
-  "B/D#":     [{ frets: [-1, -1, 1, 4, 4, 2] }],
+  "Fmaj7/A":  [{ frets: [-1, 0, 3, 2, 1, 0] }],
+  "Fm/D#":    [{ frets: [-1, -1, 1, 1, 1, 1], barre: { fret: 1, from: 2, to: 5 } }],
+  "Fm7/D#":   [{ frets: [-1, -1, 1, 1, 1, 1], barre: { fret: 1, from: 2, to: 5 } }],
+  "F#m/E":    [{ frets: [0, -1, 4, 2, 2, 2], barre: { fret: 2, from: 3, to: 5 } }, { frets: [0, 4, 4, 2, 2, 2], barre: { fret: 2, from: 3, to: 5 } }],
+  "F#m7/E":   [{ frets: [0, -1, 2, 2, 2, 2], barre: { fret: 2, from: 2, to: 5 } }, { frets: [0, 4, 4, 2, 2, 2], barre: { fret: 2, from: 3, to: 5 } }],
+
+  // ── Bb (A#), B, Bm, C#m, Eb, Ab slash ──
+  "A#/D":     [{ frets: [-1, -1, 0, 3, 3, 1] }, { frets: [-1, 5, 3, 3, 3, -1] }],
+  "A#/F":     [{ frets: [-1, -1, 3, 3, 3, 1] }, { frets: [1, -1, 3, 3, 3, 1] }, { frets: [1, 1, 3, 3, 3, -1] }],
+  "A#/C":     [{ frets: [-1, 3, 3, 3, 3, 1] }],
+  "B/D#":     [{ frets: [-1, 6, 4, 4, 4, -1], barre: { fret: 4, from: 2, to: 4 } }, { frets: [-1, 6, 9, 8, 7, 7] }],
   "B/A":      [{ frets: [-1, 0, 4, 4, 4, 2] }],
-  "Bm/A":     [{ frets: [-1, 0, 4, 4, 3, 2] }],
-  "Bm7/A":    [{ frets: [-1, 0, 4, 2, 3, 2] }],
-  "C#m7/B":   [{ frets: [-1, 2, 2, 1, 2, 0] }],
-  "F#m7/E":   [{ frets: [0, 4, 4, 2, 2, 2], barre: { fret: 2, from: 3, to: 5 } }],
+  "B/F#":     [{ frets: [2, 2, 4, 4, 4, 2], barre: { fret: 2, from: 0, to: 5 } }],
+  "Bm/A":     [{ frets: [-1, 0, 4, 4, 3, 2] }, { frets: [5, -1, 4, 4, 3, -1] }],
+  "Bm7/A":    [{ frets: [-1, 0, 4, 4, 3, 2] }, { frets: [5, -1, 4, 4, 3, -1] }],
+  "Bm/F#":    [{ frets: [2, 2, 4, 4, 3, 2], barre: { fret: 2, from: 0, to: 5 } }],
+  "C#m/B":    [{ frets: [-1, 2, 2, 1, 2, 0] }],
+  "C#m7/B":   [{ frets: [-1, 2, 2, 1, 2, 0] }, { frets: [-1, 2, 6, 4, 5, 4] }],
+  "D#/G":     [{ frets: [3, -1, 1, 3, 4, 3] }, { frets: [3, -1, 5, 3, 4, 3] }],
+  "G#/C":     [{ frets: [-1, 3, 1, 1, 1, -1] }, { frets: [-1, 3, 6, 5, 4, 4] }],
+  "G#/D#":    [{ frets: [-1, -1, 1, 1, 1, 4] }, { frets: [-1, 6, 6, 5, 4, 4] }],
+  "G#m/F#":   [{ frets: [2, -1, 4, 4, 4, 4], barre: { fret: 4, from: 2, to: 5 } }],
+  "G#m7/F#":  [{ frets: [2, -1, 4, 4, 4, 4], barre: { fret: 4, from: 2, to: 5 } }],
 };
+
+/**
+ * Interval formulas (semitones from root) used by the algorithmic slash-chord solver
+ * so ANY extended chord with ANY bass note always produces a playable voicing with the exact bass.
+ */
+const QUALITY_FORMULAS: Record<CanonicalQuality, { allowed: number[]; required: number[] }> = {
+  "":        { allowed: [0, 4, 7],             required: [0, 4] },
+  m:         { allowed: [0, 3, 7],             required: [0, 3] },
+  "5":       { allowed: [0, 7],                required: [0, 7] },
+  sus4:      { allowed: [0, 5, 7],             required: [0, 5] },
+  sus2:      { allowed: [0, 2, 7],             required: [0, 2] },
+  add9:      { allowed: [0, 2, 4, 7],          required: [0, 2, 4] },
+  madd9:     { allowed: [0, 2, 3, 7],          required: [0, 2, 3] },
+  "6":       { allowed: [0, 4, 7, 9],          required: [0, 4, 9] },
+  m6:        { allowed: [0, 3, 7, 9],          required: [0, 3, 9] },
+  "6/9":     { allowed: [0, 2, 4, 7, 9],       required: [0, 2, 4, 9] },
+  maj7:      { allowed: [0, 4, 7, 11],         required: [0, 4, 11] },
+  maj9:      { allowed: [0, 2, 4, 7, 11],      required: [0, 2, 11] },
+  maj13:     { allowed: [0, 2, 4, 7, 9, 11],   required: [0, 9, 11] },
+  "maj7#11": { allowed: [0, 4, 6, 7, 11],      required: [0, 6, 11] },
+  m7:        { allowed: [0, 3, 7, 10],         required: [0, 3, 10] },
+  m9:        { allowed: [0, 2, 3, 7, 10],      required: [0, 2, 3, 10] },
+  m11:       { allowed: [0, 2, 3, 5, 7, 10],   required: [0, 3, 5, 10] },
+  m13:       { allowed: [0, 2, 3, 7, 9, 10],   required: [0, 3, 9, 10] },
+  mmaj7:     { allowed: [0, 3, 7, 11],         required: [0, 3, 11] },
+  "7":       { allowed: [0, 4, 7, 10],         required: [0, 4, 10] },
+  "9":       { allowed: [0, 2, 4, 7, 10],      required: [0, 2, 4, 10] },
+  "11":      { allowed: [0, 2, 4, 5, 7, 10],   required: [0, 5, 10] },
+  "13":      { allowed: [0, 2, 4, 7, 9, 10],   required: [0, 4, 9, 10] },
+  "7sus4":   { allowed: [0, 5, 7, 10],         required: [0, 5, 10] },
+  "7b9":     { allowed: [0, 1, 4, 7, 10],      required: [0, 1, 4, 10] },
+  "7#9":     { allowed: [0, 3, 4, 7, 10],      required: [0, 3, 4, 10] },
+  "7b13":    { allowed: [0, 4, 7, 8, 10],      required: [0, 4, 8, 10] },
+  "7#11":    { allowed: [0, 4, 6, 7, 10],      required: [0, 4, 6, 10] },
+  dim:       { allowed: [0, 3, 6, 9],          required: [0, 3, 6] },
+  m7b5:      { allowed: [0, 3, 6, 10],         required: [0, 3, 6, 10] },
+  aug:       { allowed: [0, 4, 8],             required: [0, 4, 8] },
+};
+
+/**
+ * Algorithmic fretboard solver for arbitrary slash chords (including extended chords with bass).
+ * Guarantees that the lowest sounding string IS the requested bass note and that the shape
+ * is ergonomically playable (span <= 3-4 frets, max 4 finger placements).
+ */
+function solveSlashChordVoicings(
+  rootIdx: number,
+  quality: CanonicalQuality,
+  bassIdx: number
+): RawVoicing[] {
+  const formula = QUALITY_FORMULAS[quality] ?? QUALITY_FORMULAS[""];
+  const allowedPitches = new Set(formula.allowed.map((iv) => (rootIdx + iv) % 12));
+  const requiredPitches = formula.required.map((iv) => (rootIdx + iv) % 12);
+
+  interface ScoredVoicing {
+    voicing: RawVoicing;
+    score: number;
+  }
+
+  const results: ScoredVoicing[] = [];
+
+  // Try bass on 6th (0), 5th (1), or 4th (2) string
+  for (let bassStr = 0; bassStr <= 2; bassStr++) {
+    const baseBassFret = (bassIdx - STRING_OPEN_PITCH[bassStr] + 12) % 12;
+    const bassFretOptions = baseBassFret <= 8 ? [baseBassFret] : [baseBassFret];
+    if (baseBassFret === 0) bassFretOptions.push(12);
+
+    for (const bassFret of bassFretOptions) {
+      if (bassFret > 10) continue;
+
+      // Define candidate fret windows around bassFret
+      const windows: Array<[number, number]> =
+        bassFret === 0
+          ? [[1, 4]]
+          : [
+              [Math.max(1, bassFret - 2), bassFret + 1],
+              [Math.max(1, bassFret - 1), bassFret + 2],
+              [bassFret, bassFret + 3],
+            ];
+
+      for (const [winMin, winMax] of windows) {
+        if (winMax > 12) continue;
+
+        // Gather allowed fret choices for each string above bassStr
+        const choicesPerString: number[][] = [];
+        for (let s = bassStr + 1; s < 6; s++) {
+          const opts: number[] = [];
+          // Open string allowed only in open-position windows (winMin === 1)
+          if (winMin === 1) {
+            const openPitch = STRING_OPEN_PITCH[s] % 12;
+            if (allowedPitches.has(openPitch)) opts.push(0);
+          }
+          for (let f = winMin; f <= winMax; f++) {
+            const p = (STRING_OPEN_PITCH[s] + f) % 12;
+            if (allowedPitches.has(p)) opts.push(f);
+          }
+          // Allow muting string 1 (A-string) when bass is on string 0 (6th), or muting top string
+          if ((bassStr === 0 && s === 1) || s === 5) {
+            opts.push(-1);
+          }
+          if (opts.length === 0) opts.push(-1);
+          choicesPerString.push(opts);
+        }
+
+        // Backtrack across the remaining strings (at most 5 strings, very fast)
+        const current: Frets = [-1, -1, -1, -1, -1, -1];
+        current[bassStr] = bassFret;
+
+        const dfs = (idx: number) => {
+          if (idx === choicesPerString.length) {
+            // Count sounding strings & pitches
+            const soundingPitches = new Set<number>([bassIdx]);
+            let soundingCount = 1;
+            const fretted: Array<{ s: number; f: number }> = [];
+            if (bassFret > 0) fretted.push({ s: bassStr, f: bassFret });
+
+            for (let s = bassStr + 1; s < 6; s++) {
+              const f = current[s];
+              if (f >= 0) {
+                soundingCount++;
+                soundingPitches.add((STRING_OPEN_PITCH[s] + f) % 12);
+                if (f > 0) fretted.push({ s, f });
+              }
+            }
+
+            if (soundingCount < 4) return;
+
+            // Check required pitches (all must be present, or at most root omitted if bass != root)
+            let missingReq = 0;
+            for (const rp of requiredPitches) {
+              if (!soundingPitches.has(rp)) {
+                // Only allow omitting root if bass is different, never omit extensions/3rd/7th
+                if (rp === rootIdx && bassIdx !== rootIdx) {
+                  missingReq += 0.5;
+                } else {
+                  return;
+                }
+              }
+            }
+
+            // Check ergonomic span & finger count
+            const posFrets = fretted.map((x) => x.f);
+            const minF = posFrets.length ? Math.min(...posFrets) : 0;
+            const maxF = posFrets.length ? Math.max(...posFrets) : 0;
+            const span = maxF - minF;
+            if (span > 3) return;
+
+            // Check if a barre at minF can cover multiple fingers
+            const atMinF = fretted.filter((x) => x.f === minF);
+            let barre: { fret: number; from: number; to: number } | undefined;
+            let fingersNeeded = fretted.length;
+
+            if (minF > 0 && atMinF.length >= 2) {
+              const fromS = Math.min(...atMinF.map((x) => x.s));
+              const toS = Math.max(...atMinF.map((x) => x.s));
+              let canBarre = true;
+              for (let s = fromS; s <= toS; s++) {
+                if (current[s] >= 0 && current[s] < minF) {
+                  canBarre = false;
+                  break;
+                }
+              }
+              if (canBarre) {
+                barre = { fret: minF, from: fromS, to: toS };
+                fingersNeeded = 1 + fretted.filter((x) => x.f > minF).length;
+              }
+            }
+
+            if (fingersNeeded > 4) return;
+
+            // Score: prefer low frets, small span, no muted middle strings, more sounding strings, complete chord tones
+            let score = 100;
+            score -= minF * 4;
+            score -= span * 6;
+            score -= fingersNeeded * 3;
+            score -= missingReq * 45;
+            score += soundingCount * 4;
+            score += current.filter((f) => f === 0).length * 5;
+            if (bassStr === 0 && current[1] === -1) score -= 2; // slight preference for full strum
+            if (current[5] === -1) score -= 2;
+            if (barre) score -= 3; // prefer open/non-barre slightly when equal
+
+            results.push({
+              voicing: { frets: [...current] as Frets, barre },
+              score,
+            });
+            return;
+          }
+
+          const s = bassStr + 1 + idx;
+          for (const f of choicesPerString[idx]) {
+            current[s] = f;
+            dfs(idx + 1);
+          }
+          current[s] = -1;
+        };
+
+        dfs(0);
+      }
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score);
+  return dedupeVoicings(results.map((r) => r.voicing)).slice(0, 3);
+}
 
 /**
  * Parses both international (Cmaj9, Dm11, G7b9, F#m7b5) and Brazilian CifraClub/MPB
@@ -682,7 +936,7 @@ export function getChordShapes(chord: string): ChordShape[] {
 
   const candidates: RawVoicing[] = [];
 
-  // 1. Slash chord exact match
+  // 1. Slash chord: curated table first, then algorithmic fretboard solver (NEVER drops the bass!)
   if (bassPart) {
     const bassMatch = bassPart.match(/^([A-G][#b]?)/);
     const bassIdx = bassMatch ? NOTE_INDEX[bassMatch[1]] : undefined;
@@ -691,10 +945,11 @@ export function getChordShapes(chord: string): ChordShape[] {
       const slashExact = SLASH_VOICINGS[`${canonicalRoot}${quality}/${canonicalBass}`];
       if (slashExact) {
         candidates.push(...slashExact);
-      } else if (quality === "" || quality === "add9") {
-        const slashSimple = SLASH_VOICINGS[`${canonicalRoot}/${canonicalBass}`];
-        if (slashSimple) candidates.push(...slashSimple);
       }
+
+      // Always supplement with algorithmic solver so we have multiple playable positions AND full coverage for ANY extension/bass
+      const solved = solveSlashChordVoicings(rootIdx, quality, bassIdx);
+      candidates.push(...solved);
 
       if (candidates.length > 0) {
         const bassLabel = `${qualityLabel} · Baixo em ${bassMatch![1]}`;
@@ -725,40 +980,7 @@ export function getChordShapes(chord: string): ChordShape[] {
   });
   candidates.push(...movableCandidates);
 
-  let unique = dedupeVoicings(candidates);
-
-  // 4. Custom slash chord bass placement fallback if not in curated slash table
-  if (bassPart && unique.length > 0) {
-    const bassMatch = bassPart.match(/^([A-G][#b]?)/);
-    const bassIdx = bassMatch ? NOTE_INDEX[bassMatch[1]] : undefined;
-    if (bassIdx !== undefined) {
-      const adapted: RawVoicing[] = [];
-      for (const base of unique) {
-        if (base.barre) continue;
-        const frets: Frets = [...base.frets] as Frets;
-        const positive = frets.filter((f) => f > 0);
-        const maxExisting = positive.length ? Math.max(...positive) : 3;
-        const fret6 = (bassIdx - STRING_OPEN_PITCH[0] + 12) % 12;
-        const fret5 = (bassIdx - STRING_OPEN_PITCH[1] + 12) % 12;
-
-        if (fret6 <= 4 && (fret6 === 0 || Math.abs(fret6 - maxExisting) <= 4)) {
-          frets[0] = fret6;
-          adapted.push({ frets });
-        } else if (fret5 <= 4 && (fret5 === 0 || Math.abs(fret5 - maxExisting) <= 4)) {
-          frets[0] = -1;
-          frets[1] = fret5;
-          adapted.push({ frets });
-        }
-      }
-      if (adapted.length > 0) {
-        unique = dedupeVoicings(adapted);
-      }
-      const bassLabel = `${qualityLabel} · Baixo em ${bassMatch![1]}`;
-      return unique
-        .slice(0, 3)
-        .map((v) => finalizeShape(cleaned, [...v.frets] as Frets, v.barre, bassLabel, preferFlats));
-    }
-  }
+  const unique = dedupeVoicings(candidates);
 
   return unique
     .slice(0, 3)

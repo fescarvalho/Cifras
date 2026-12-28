@@ -238,13 +238,23 @@ function InteractiveChords({ text, onChordTap }: { text: string; onChordTap: Cho
           );
         }
 
-        // Split hyphenated chords like "(E-B/D#" into individually tappable chords
-        const subTokens = part.split(/(-)/);
+        // Split hyphenated chord sequences like "(E-B/D#" WITHOUT splitting "-" inside parentheses like "Bm7(5-)" or "A7(9-)"
+        const subTokens = part.split(/(-)(?![^()]*\))/);
         return (
           <React.Fragment key={i}>
             {subTokens.map((sub, j) => {
               if (sub === "-") return <React.Fragment key={j}>-</React.Fragment>;
-              const cleanChord = sub.replace(/^[(\[]+|[)\],;:]+$/g, "");
+              // Strip leading brackets/parens and trailing punctuation, preserving balanced parentheses like Bm7(b5) or C7M(9)
+              let cleanChord = sub.replace(/^[(\[]+|[,;:\]]+$/g, "");
+              while (cleanChord.endsWith(")")) {
+                const opens = (cleanChord.match(/\(/g) || []).length;
+                const closes = (cleanChord.match(/\)/g) || []).length;
+                if (closes > opens) {
+                  cleanChord = cleanChord.slice(0, -1);
+                } else {
+                  break;
+                }
+              }
               if (!cleanChord || !isChordToken(cleanChord)) {
                 return <React.Fragment key={j}>{sub}</React.Fragment>;
               }
