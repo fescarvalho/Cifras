@@ -2,13 +2,13 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getChordShape, type ChordShape } from "@/utils/chordShapes";
+import { getChordShapes, type ChordShape } from "@/utils/chordShapes";
 
 const STRINGS = 6;
 const FRETS = 5;
-const W = 136;
+const W = 144;
 const H = 160;
-const PAD_X = 24;
+const PAD_X = 26;
 const TOP = 28;
 const BOTTOM_PAD = 22;
 const STRING_GAP = (W - PAD_X * 2) / (STRINGS - 1);
@@ -26,7 +26,7 @@ function ChordDiagram({ shape }: { shape: ChordShape }) {
       {shape.baseFret === 1 ? (
         <rect x={PAD_X - 1} y={TOP - 4} width={W - PAD_X * 2 + 2} height={4.5} rx={1.5} fill="#f8fafc" />
       ) : (
-        <text x={5} y={dotY(shape.baseFret) + 3.5} fontSize={10} fontWeight="bold" fill="#fbbf24" fontFamily="monospace">
+        <text x={3} y={dotY(shape.baseFret) + 3.5} fontSize={10} fontWeight="bold" fill="#fbbf24" fontFamily="monospace">
           {shape.baseFret}ª
         </text>
       )}
@@ -52,7 +52,15 @@ function ChordDiagram({ shape }: { shape: ChordShape }) {
       {/* Open / muted markers above nut */}
       {shape.frets.map((f, s) =>
         f === 0 ? (
-          <circle key={`o${s}`} cx={sx(s)} cy={TOP - 12} r={3.8} fill="none" stroke="#34d399" strokeWidth={1.6} />
+          <circle
+            key={`o${s}`}
+            cx={sx(s)}
+            cy={TOP - 12}
+            r={3.8}
+            fill={shape.bassString === s ? "#fbbf24" : "none"}
+            stroke={shape.bassString === s ? "#fbbf24" : "#34d399"}
+            strokeWidth={1.6}
+          />
         ) : f < 0 ? (
           <text key={`x${s}`} x={sx(s)} y={TOP - 8} fontSize={11} fontWeight="bold" textAnchor="middle" fill="#f87171" fontFamily="monospace">
             ×
@@ -79,16 +87,17 @@ function ChordDiagram({ shape }: { shape: ChordShape }) {
         if (row < 0 || row >= FRETS) return null;
         const inBarre =
           shape.barre && f === shape.barre.fret && s >= shape.barre.from && s <= shape.barre.to;
-        if (inBarre) return null;
+        const isBass = shape.bassString === s;
+        if (inBarre && !isBass) return null;
         return (
           <circle
             key={`d${s}`}
             cx={sx(s)}
             cy={dotY(f)}
-            r={6.2}
-            fill="#f97316"
-            stroke="#fff7ed"
-            strokeWidth={1}
+            r={isBass ? 6.5 : 6.0}
+            fill={isBass ? "#fbbf24" : "#f97316"}
+            stroke={isBass ? "#fef3c7" : "#fff7ed"}
+            strokeWidth={isBass ? 1.5 : 1}
           />
         );
       })}
@@ -102,7 +111,7 @@ function ChordDiagram({ shape }: { shape: ChordShape }) {
           fontSize={9.5}
           fontWeight="bold"
           textAnchor="middle"
-          fill="#94a3b8"
+          fill={shape.bassString === i ? "#fbbf24" : "#94a3b8"}
           fontFamily="monospace"
         >
           {name}
@@ -121,15 +130,22 @@ interface ChordPopoverProps {
   onClose: () => void;
 }
 
-const POPOVER_W = 188;
-const POPOVER_H = 256;
+const POPOVER_W = 212;
+const POPOVER_H = 304;
 const GAP = 10;
 const MARGIN = 8;
 
 export default function ChordPopover({ chord, playAs, capo = 0, anchor, onClose }: ChordPopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  const shape = useMemo(() => getChordShape(playAs ?? chord), [chord, playAs]);
+  const shapes = useMemo(() => getChordShapes(playAs ?? chord), [chord, playAs]);
+  const [variantIdx, setVariantIdx] = useState(0);
+
+  useEffect(() => {
+    setVariantIdx(0);
+  }, [chord, playAs]);
+
+  const shape = shapes[variantIdx] ?? shapes[0] ?? null;
 
   useLayoutEffect(() => {
     const vw = window.innerWidth;
@@ -175,13 +191,18 @@ export default function ChordPopover({ chord, playAs, capo = 0, anchor, onClose 
         zIndex: 100,
         visibility: pos ? "visible" : "hidden",
       }}
-      className="rounded-2xl border border-white/15 bg-slate-900/85 backdrop-blur-xl shadow-2xl shadow-black/50 p-3.5 flex flex-col items-center gap-1 text-slate-100"
+      className="rounded-2xl border border-white/15 bg-slate-900/90 backdrop-blur-xl shadow-2xl shadow-black/50 p-3.5 flex flex-col items-center gap-1 text-slate-100"
     >
-      <div className="w-full flex items-center justify-between border-b border-white/10 pb-1.5 mb-1">
-        <div className="flex flex-col leading-tight">
-          <span className="font-mono text-lg font-extrabold text-orange-400">{chord}</span>
+      <div className="w-full flex items-start justify-between border-b border-white/10 pb-1.5 mb-0.5 gap-1">
+        <div className="flex flex-col leading-tight min-w-0">
+          <span className="font-mono text-lg font-extrabold text-orange-400 truncate">{chord}</span>
+          {shape?.qualityLabel && (
+            <span className="text-[10px] font-medium text-slate-400 truncate">
+              {shape.qualityLabel}
+            </span>
+          )}
           {capo > 0 && playAs && playAs !== chord && (
-            <span className="text-[10px] font-semibold text-amber-300">
+            <span className="text-[10px] font-semibold text-amber-300 mt-0.5">
               Capo {capo}ª · Shape {playAs}
             </span>
           )}
@@ -189,7 +210,7 @@ export default function ChordPopover({ chord, playAs, capo = 0, anchor, onClose 
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white active:bg-white/10"
+          className="min-h-[28px] min-w-[28px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white active:bg-white/10 shrink-0"
           aria-label="Fechar"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -197,8 +218,54 @@ export default function ChordPopover({ chord, playAs, capo = 0, anchor, onClose 
           </svg>
         </button>
       </div>
+
       {shape ? (
-        <ChordDiagram shape={shape} />
+        <>
+          <ChordDiagram shape={shape} />
+
+          {/* Sounding notes pill */}
+          {shape.notes && shape.notes.length > 0 && (
+            <div className="w-full flex items-center justify-center gap-1 flex-wrap text-[10px] font-mono text-slate-300 pt-0.5">
+              {shape.notes.map((n, i) => (
+                <span
+                  key={`${n}-${i}`}
+                  className={`px-1.5 py-0.5 rounded-md border ${
+                    i === 0
+                      ? "bg-amber-400/15 border-amber-400/40 text-amber-300 font-bold"
+                      : "bg-slate-800/90 border-white/10 text-slate-300"
+                  }`}
+                >
+                  {n}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Variation switcher */}
+          {shapes.length > 1 && (
+            <div className="w-full flex items-center justify-between pt-1.5 mt-1 border-t border-white/10 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setVariantIdx((i) => (i - 1 + shapes.length) % shapes.length)}
+                className="min-w-[28px] min-h-[26px] flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition-all"
+                title="Posição anterior"
+              >
+                ‹
+              </button>
+              <span className="font-mono text-[10px] font-semibold text-slate-400">
+                Posição {variantIdx + 1} / {shapes.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setVariantIdx((i) => (i + 1) % shapes.length)}
+                className="min-w-[28px] min-h-[26px] flex items-center justify-center rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition-all"
+                title="Próxima posição"
+              >
+                ›
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <p className="text-xs text-slate-400 py-10 text-center">Diagrama indisponível</p>
       )}
